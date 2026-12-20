@@ -3,7 +3,16 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { Check, Copy, Download, QrCode, Share2, ShieldCheck } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Download,
+  QrCode,
+  RotateCcw,
+  Share2,
+  ShieldCheck,
+} from "lucide-react";
+import { buildPlatformInviteText } from "@/lib/utils/shareMessages";
 
 interface ReferralHistoryItem {
   id: string;
@@ -16,6 +25,7 @@ interface ReferralHistoryItem {
 
 interface CitizenRecommendationsClientProps {
   referralCode: string;
+  sharerName?: string | null;
   appUrl: string;
   summary: {
     totalUniqueVisits: number;
@@ -28,18 +38,21 @@ interface CitizenRecommendationsClientProps {
 
 export function CitizenRecommendationsClient({
   referralCode,
+  sharerName,
   appUrl,
   summary,
 }: CitizenRecommendationsClientProps) {
+  const defaultInviteText = buildPlatformInviteText(sharerName);
   const [copied, setCopied] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState(false);
+  const [customMessage, setCustomMessage] = useState(defaultInviteText);
   const [showQr, setShowQr] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
 
   const origin =
     typeof window !== "undefined" ? window.location.origin : appUrl;
   const referralUrl = `${origin}/r/${encodeURIComponent(referralCode)}`;
-  const shareText =
-    "Explore verified Nigerian political candidates, manifestos, and public endorsements on Campaignner.";
+  const shareText = customMessage.trim() || defaultInviteText;
 
   useEffect(() => {
     QRCode.toDataURL(referralUrl, {
@@ -59,6 +72,17 @@ export function CitizenRecommendationsClient({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("Unable to copy link");
+    }
+  }
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n${referralUrl}`);
+      setCopiedMessage(true);
+      toast.success("Invite message and link copied");
+      setTimeout(() => setCopiedMessage(false), 2000);
+    } catch {
+      toast.error("Unable to copy message");
     }
   }
 
@@ -139,6 +163,48 @@ export function CitizenRecommendationsClient({
           </p>
         </div>
 
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label
+              htmlFor="recommendation-invite-message"
+              className="block text-xs font-medium text-slate-600"
+            >
+              Personalized invite message
+            </label>
+            <div className="flex items-center gap-3">
+              {customMessage !== defaultInviteText && (
+                <button
+                  type="button"
+                  onClick={() => setCustomMessage(defaultInviteText)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0266FC] cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={copyMessage}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0266FC] hover:underline cursor-pointer"
+              >
+                {copiedMessage ? (
+                  <Check className="h-3 w-3" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+                {copiedMessage ? "Copied" : "Copy message"}
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="recommendation-invite-message"
+            rows={3}
+            value={customMessage}
+            onChange={(e) => setCustomMessage(e.target.value)}
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-800 focus:border-[#0266FC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0266FC]/15"
+          />
+        </div>
+
         <div className="flex flex-col sm:flex-row gap-2.5">
           <input
             type="text"
@@ -150,7 +216,7 @@ export function CitizenRecommendationsClient({
           <button
             type="button"
             onClick={copyLink}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0266FC] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0152CC] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 rounded-3xl bg-[#0266FC] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0152CC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5" />

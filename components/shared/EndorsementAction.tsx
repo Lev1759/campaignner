@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, Share2, ThumbsUp, UserPlus, X } from "lucide-react";
-import { ShareRecommendDialog } from "./ShareRecommendDialog";
+import { ShareRecommendDialog, type ShareDialogMode } from "./ShareRecommendDialog";
 import type { PublicCandidateDTO } from "@/types";
 
 interface EndorsementActionProps {
@@ -12,6 +12,7 @@ interface EndorsementActionProps {
   initialEndorsementStatus: "active" | "withdrawn" | null;
   isAuthenticated: boolean;
   referralCode?: string | null;
+  sharerName?: string | null;
 }
 
 export function EndorsementAction({
@@ -19,6 +20,7 @@ export function EndorsementAction({
   initialEndorsementStatus,
   isAuthenticated,
   referralCode,
+  sharerName,
 }: EndorsementActionProps) {
   const router = useRouter();
   const [endorsementStatus, setEndorsementStatus] = useState(
@@ -27,9 +29,8 @@ export function EndorsementAction({
   const [count, setCount] = useState(candidate.endorsementCount);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [shareDialogMode, setShareDialogMode] = useState<
-    "share" | "recommend" | null
-  >(null);
+  const [shareDialogMode, setShareDialogMode] =
+    useState<ShareDialogMode | null>(null);
 
   const isActive = endorsementStatus === "active";
 
@@ -58,10 +59,11 @@ export function EndorsementAction({
       if (json.data.status === "active") {
         toast.success(`Public endorsement recorded for ${candidate.fullName}`, {
           action: {
-            label: "Share Profile",
-            onClick: () => setShareDialogMode("recommend"),
+            label: "Share Update",
+            onClick: () => setShareDialogMode("endorsement"),
           },
         });
+        setShareDialogMode("endorsement");
       } else {
         toast.success(`Endorsement withdrawn for ${candidate.fullName}`);
       }
@@ -220,6 +222,7 @@ export function EndorsementAction({
         mode={shareDialogMode || "share"}
         candidate={{ ...candidate, endorsementCount: count }}
         referralCode={referralCode}
+        sharerName={sharerName}
         hasActiveEndorsement={isActive}
       />
     </div>

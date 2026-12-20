@@ -44,6 +44,7 @@ export const metadata: Metadata = {
     "candidate directory Nigeria",
     "civic technology Nigeria",
     "peer-to-peer recommendation",
+    "political manifesto",
   ],
   appleWebApp: {
     capable: true,

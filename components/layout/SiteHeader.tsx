@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
+import { useScrollDirection } from "@/lib/hooks/useScrollDirection";
 import type { UserRole } from "@/types";
 
 interface SiteHeaderProps {
@@ -15,8 +16,10 @@ interface SiteHeaderProps {
 
 export function SiteHeader({}: SiteHeaderProps) {
   const pathname = usePathname();
+  const { scrollDirection, isAtTop } = useScrollDirection();
   const isHome = pathname === "/";
   const ctaHref = isHome ? "#discover" : "/candidates";
+  const showTopBar = isAtTop || scrollDirection === "up";
 
   function handleCtaClick(event: React.MouseEvent<HTMLAnchorElement>) {
     if (!isHome) return;
@@ -28,8 +31,12 @@ export function SiteHeader({}: SiteHeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/25 bg-[#0266FC]/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header
+      className={`sticky top-0 z-40 border-b border-white/25 bg-[#0266FC]/95 backdrop-blur-sm transition-transform duration-300 ease-out will-change-transform motion-reduce:transition-none ${
+        showTopBar ? "translate-y-0" : "-translate-y-full pointer-events-none"
+      }`}
+    >
+      <div className="mx-auto flex h-16 md:h-20 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           href="/"
           aria-label="Campaignner"

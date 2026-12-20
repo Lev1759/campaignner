@@ -4,6 +4,7 @@ import { connectToDatabase, isMongoConfigured } from "@/lib/db/mongoose";
 import { Candidate } from "@/models";
 import { adminCandidateCreateSchema } from "@/lib/validation/schemas";
 import { recordAuditLog } from "@/services/auditService";
+import { emitCandidateUpdate } from "@/lib/events/candidateBus";
 import {
   apiError,
   apiSuccess,
@@ -137,6 +138,8 @@ export async function POST(req: NextRequest) {
     targetId: String(created._id),
     metadata: { fullName: created.fullName, slug: created.slug },
   });
+
+  emitCandidateUpdate({ candidateId: String(created._id), reason: "created" });
 
   return apiSuccess({ id: String(created._id), slug: created.slug }, 201);
 }

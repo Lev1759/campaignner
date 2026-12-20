@@ -4,6 +4,7 @@ import { connectToDatabase, isMongoConfigured } from "@/lib/db/mongoose";
 import { Party } from "@/models";
 import { adminPartySchema } from "@/lib/validation/schemas";
 import { recordAuditLog } from "@/services/auditService";
+import { emitCandidateUpdate } from "@/lib/events/candidateBus";
 import {
   apiError,
   apiSuccess,
@@ -81,6 +82,8 @@ export async function PATCH(
     targetId: id,
     metadata: { updatedFields: Object.keys(updateSet) },
   });
+
+  emitCandidateUpdate({ partyId: id, reason: "party_updated" });
 
   return apiSuccess({
     id: String(updated._id),

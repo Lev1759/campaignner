@@ -168,20 +168,29 @@ export async function getUserEndorsementStatusMap(
 }
 
 export async function getFeaturedCandidates(
-  limit = 6
+  limit = 24,
+  q?: string
 ): Promise<PublicCandidateDTO[]> {
   if (!isMongoConfigured()) return [];
   const db = await connectToDatabase();
   if (!db) return [];
 
+  const safeLimit = Math.min(50, Math.max(1, Number(limit || 24)));
+  const query: Record<string, unknown> = {
+    status: "approved",
+    featured: true,
+  };
+
+  if (q && q.trim()) {
+    const rx = new RegExp(escapeRegex(q.trim()), "i");
+    query.$or = [{ fullName: rx }, { constituency: rx }, { position: rx }];
+  }
+
   try {
-    const docs = await Candidate.find({
-      status: "approved",
-      featured: true,
-    })
+    const docs = await Candidate.find(query)
       .populate("partyId")
-      .sort({ fullName: 1 })
-      .limit(limit)
+      .sort({ serialNumber: 1, fullName: 1 })
+      .limit(safeLimit)
       .lean();
 
     return docs.map((d) => mapCandidate(d as unknown as Record<string, unknown>));

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import { useScrollDirection } from "@/lib/hooks/useScrollDirection";
 import type { UserRole } from "@/types";
 
 export interface SidebarNavItem {
@@ -32,6 +33,8 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { scrollDirection, isAtTop } = useScrollDirection();
+  const showMobileTopBar = isAtTop || scrollDirection === "up" || mobileOpen;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fafc] md:flex-row">
@@ -119,7 +122,13 @@ export function DashboardShell({
       </aside>
 
       {/* Mobile Top Bar */}
-      <div className="md:hidden border-b border-slate-200 bg-white">
+      <div
+        className={`md:hidden sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md transition-transform duration-300 ease-out will-change-transform motion-reduce:transition-none ${
+          showMobileTopBar
+            ? "translate-y-0"
+            : "-translate-y-full pointer-events-none"
+        }`}
+      >
         <div className="flex h-14 items-center justify-between px-4">
           <Link
             href="/"
@@ -171,7 +180,7 @@ export function DashboardShell({
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0">
+      <main className="flex-1 min-w-0 pb-20 md:pb-0">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           {children}
         </div>

@@ -9,7 +9,7 @@ export function SiteFooter({
   contactEmail = "admin@campaignner.com",
 }: SiteFooterProps) {
   return (
-    <footer className="border-t border-white/25 bg-[#0266FC] text-white mt-auto">
+    <footer className="border-t border-white/25 bg-[#0266FC] text-white mt-auto pb-16 md:pb-0">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-5 space-y-4">

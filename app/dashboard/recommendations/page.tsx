@@ -25,6 +25,7 @@ export default async function CitizenRecommendationsPage() {
 
       <CitizenRecommendationsClient
         referralCode={user.referralCode}
+        sharerName={user.name}
         appUrl={appUrl}
         summary={summary}
       />

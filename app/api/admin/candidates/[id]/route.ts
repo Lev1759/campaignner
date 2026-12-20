@@ -6,6 +6,7 @@ import { adminCandidateActionSchema } from "@/lib/validation/schemas";
 import { recordAuditLog } from "@/services/auditService";
 import { sendTransactionalEmail } from "@/lib/email/resend";
 import { buildCandidateStatusOrVerificationEmail } from "@/lib/email/templates";
+import { emitCandidateUpdate } from "@/lib/events/candidateBus";
 import {
   apiError,
   apiSuccess,
@@ -304,6 +305,8 @@ export async function PATCH(
     .populate("partyId", "name abbreviation logo description status")
     .lean();
 
+  emitCandidateUpdate({ candidateId: id, reason: "updated" });
+
   if (!refreshed) {
     return apiSuccess({ id: String(candidate._id), status: candidate.status });
   }
@@ -342,6 +345,8 @@ export async function DELETE(
     targetId: id,
     metadata: { fullName: deleted.fullName, slug: deleted.slug },
   });
+
+  emitCandidateUpdate({ candidateId: id, reason: "deleted" });
 
   return apiSuccess({ deleted: true, id });
 }

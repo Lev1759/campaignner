@@ -2,6 +2,9 @@
 
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "sonner";
+import { NavigationProgress } from "@/components/navigation/NavigationProgress";
+import { PullToRefresh } from "@/components/navigation/PullToRefresh";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 
 export function AppProviders({
   children,
@@ -12,7 +15,10 @@ export function AppProviders({
 }) {
   const content = (
     <>
+      <NavigationProgress />
+      <PullToRefresh />
       {children}
+      <MobileBottomNav />
       <Toaster position="bottom-right" richColors closeButton />
     </>
   );

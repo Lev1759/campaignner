@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { requireCandidateAccess } from "@/lib/auth/session";
 import { candidateProfileUpdateSchema } from "@/lib/validation/schemas";
 import { recordAuditLog } from "@/services/auditService";
+import { emitCandidateUpdate } from "@/lib/events/candidateBus";
 import { apiError, apiSuccess, sanitizeMongoInput } from "@/lib/utils/security";
 
 export async function GET() {
@@ -74,6 +75,11 @@ export async function PATCH(req: NextRequest) {
       action: "CANDIDATE_PROFILE_UPDATED",
       targetType: "Candidate",
       targetId: String(candidate._id),
+    });
+
+    emitCandidateUpdate({
+      candidateId: String(candidate._id),
+      reason: "updated",
     });
 
     return apiSuccess(candidate);

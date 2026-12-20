@@ -197,6 +197,7 @@ export default async function CandidateProfilePage({
                   initialEndorsementStatus={userEndorsementStatus}
                   isAuthenticated={Boolean(user)}
                   referralCode={user?.referralCode}
+                  sharerName={user?.name}
                 />
               </div>
             </div>

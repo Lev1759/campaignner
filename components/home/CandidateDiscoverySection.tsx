@@ -65,6 +65,7 @@ export function CandidateDiscoverySection({
   const hasInteracted = useRef(false);
 
   const [q, setQ] = useState("");
+  const queryRef = useRef("");
   const [candidates, setCandidates] =
     useState<PublicCandidateDTO[]>(initialCandidates);
   const [loading, setLoading] = useState(false);
@@ -80,6 +81,73 @@ export function CandidateDiscoverySection({
   const hasSearch = q.trim().length > 0;
 
   useEffect(() => {
+    queryRef.current = q.trim();
+  }, [q]);
+
+  // Real-time SSE updates for featured candidates (admin toggles, edits, deletes, endorsements)
+  useEffect(() => {
+    let active = true;
+    const eventSource = new EventSource(
+      "/api/candidates/featured/stream?limit=24"
+    );
+
+    const refreshFiltered = async (searchQuery: string) => {
+      try {
+        const params = new URLSearchParams({ limit: "24" });
+        if (searchQuery) params.set("q", searchQuery);
+        const res = await fetch(`/api/candidates/featured?${params.toString()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          success: boolean;
+          data?: { candidates: PublicCandidateDTO[]; total: number };
+        };
+        if (active && json.success && json.data && queryRef.current === searchQuery) {
+          setCandidates(json.data.candidates);
+          setFetchError(null);
+        }
+      } catch {
+        // Keep current visible list on transient refresh error
+      }
+    };
+
+    const handleFeaturedEvent = (event: MessageEvent<string>) => {
+      if (!active) return;
+      const currentQuery = queryRef.current;
+      if (currentQuery) {
+        void refreshFiltered(currentQuery);
+        return;
+      }
+      try {
+        const payload = JSON.parse(event.data) as {
+          candidates?: PublicCandidateDTO[];
+        };
+        if (Array.isArray(payload.candidates)) {
+          setCandidates(payload.candidates);
+          setFetchError(null);
+        }
+      } catch {
+        void refreshFiltered("");
+      }
+    };
+
+    const handleManualRefresh = () => {
+      void refreshFiltered(queryRef.current);
+    };
+
+    eventSource.addEventListener("featured", handleFeaturedEvent as EventListener);
+    window.addEventListener("campaignner:refresh", handleManualRefresh);
+
+    return () => {
+      active = false;
+      eventSource.removeEventListener("featured", handleFeaturedEvent as EventListener);
+      eventSource.close();
+      window.removeEventListener("campaignner:refresh", handleManualRefresh);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!hasInteracted.current) return;
 
     const controller = new AbortController();
@@ -87,12 +155,12 @@ export function CandidateDiscoverySection({
       setLoading(true);
       setFetchError(null);
       try {
-        const params = new URLSearchParams();
+        const params = new URLSearchParams({ limit: "24" });
         if (q.trim()) params.set("q", q.trim());
-        params.set("limit", "24");
 
-        const res = await fetch(`/api/candidates?${params.toString()}`, {
+        const res = await fetch(`/api/candidates/featured?${params.toString()}`, {
           signal: controller.signal,
+          cache: "no-store",
         });
         const json = (await res.json()) as {
           success: boolean;
@@ -101,21 +169,23 @@ export function CandidateDiscoverySection({
         };
 
         if (!res.ok || !json.success || !json.data) {
-          setFetchError(json.error || "Unable to load candidates right now.");
+          setFetchError(
+            json.error || "Unable to load featured candidates right now."
+          );
           return;
         }
 
         setCandidates(json.data.candidates);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
-          setFetchError("Unable to reach candidate directory.");
+          setFetchError("Unable to reach featured candidates list.");
         }
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
-    }, 250);
+    }, 220);
 
     return () => {
       clearTimeout(timer);
@@ -390,11 +460,11 @@ export function CandidateDiscoverySection({
           <div className="mt-10 rounded-2xl border border-white/25 bg-[#0266FC] p-10 text-center">
             <p className="text-base font-semibold text-white">
               {hasSearch
-                ? "No candidates match your search."
+                ? "No featured candidates match your search."
                 : "No featured candidates available."}
             </p>
-            {hasSearch && (
-              <div className="mt-6 flex justify-center">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {hasSearch && (
                 <button
                   type="button"
                   onClick={clearSearch}
@@ -402,8 +472,14 @@ export function CandidateDiscoverySection({
                 >
                   Clear Search
                 </button>
-              </div>
-            )}
+              )}
+              <Link
+                href="/candidates"
+                className="rounded-3xl border border-white/50 bg-[#0266FC] px-7 py-3.5 text-sm font-bold text-white hover:bg-white/10"
+              >
+                View Full Directory
+              </Link>
+            </div>
           </div>
         )}
       </div>

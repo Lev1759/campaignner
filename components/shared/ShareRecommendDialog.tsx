@@ -8,33 +8,51 @@ import {
   Copy,
   Download,
   QrCode,
+  RotateCcw,
   Share2,
   X,
 } from "lucide-react";
+import {
+  buildCandidateShareText,
+  buildPersonalizedRecommendText,
+  buildPublicEndorsementSentence,
+} from "@/lib/utils/shareMessages";
 import type { PublicCandidateDTO, ShareDestination } from "@/types";
+
+export type ShareDialogMode = "share" | "recommend" | "endorsement";
 
 interface ShareRecommendDialogProps {
   open: boolean;
   onClose: () => void;
-  mode: "share" | "recommend";
+  mode: ShareDialogMode;
   candidate: PublicCandidateDTO;
   referralCode?: string | null;
+  sharerName?: string | null;
   hasActiveEndorsement?: boolean;
   contentId?: string | null;
   contentTitle?: string | null;
 }
 
-export function ShareRecommendDialog({
+export function ShareRecommendDialog(props: ShareRecommendDialogProps) {
+  if (!props.open) return null;
+  const resetKey = `${props.mode}:${props.candidate.id}:${props.contentId ?? ""}:${props.contentTitle ?? ""}:${props.sharerName ?? ""}`;
+  return <ShareRecommendDialogBody key={resetKey} {...props} />;
+}
+
+function ShareRecommendDialogBody({
   open,
   onClose,
   mode,
   candidate,
   referralCode,
+  sharerName,
   hasActiveEndorsement = false,
   contentId,
   contentTitle,
 }: ShareRecommendDialogProps) {
+  const [activeMode, setActiveMode] = useState<ShareDialogMode>(mode);
   const [copied, setCopied] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [showQr, setShowQr] = useState(false);
   const [cardPreviewUrl, setCardPreviewUrl] = useState<string>("");
@@ -45,16 +63,35 @@ export function ShareRecommendDialog({
       : process.env.NEXT_PUBLIC_APP_URL || "https://campaignner.com";
 
   const baseProfileUrl = `${origin}/candidates/${candidate.slug}`;
-  const shareUrl =
-    mode === "recommend" && referralCode
-      ? `${baseProfileUrl}?ref=${encodeURIComponent(referralCode)}`
-      : referralCode
-      ? `${baseProfileUrl}?ref=${encodeURIComponent(referralCode)}`
-      : baseProfileUrl;
+  const shareUrl = referralCode
+    ? `${baseProfileUrl}?ref=${encodeURIComponent(referralCode)}`
+    : baseProfileUrl;
 
-  const shareText = contentTitle
-    ? `${contentTitle} — ${candidate.fullName} (${candidate.position}, ${candidate.state}) on Campaignner`
-    : `Explore ${candidate.fullName} (${candidate.party?.abbreviation || "Independent"}, ${candidate.position} — ${candidate.state}) on Campaignner.`;
+  function getDefaultMessage(targetMode: ShareDialogMode): string {
+    if (targetMode === "endorsement") {
+      return buildPublicEndorsementSentence(candidate);
+    }
+    if (targetMode === "recommend") {
+      return buildPersonalizedRecommendText(candidate, {
+        sharerName,
+        contentTitle,
+      });
+    }
+    return buildCandidateShareText(candidate, contentTitle);
+  }
+
+  const defaultMessage = getDefaultMessage(activeMode);
+  const [customMessage, setCustomMessage] = useState<string>(() =>
+    getDefaultMessage(mode)
+  );
+
+  const shareText = customMessage.trim() || defaultMessage;
+
+  function switchMessageMode(nextMode: ShareDialogMode) {
+    setActiveMode(nextMode);
+    setCustomMessage(getDefaultMessage(nextMode));
+    setCopiedMessage(false);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -66,8 +103,6 @@ export function ShareRecommendDialog({
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(""));
   }, [open, shareUrl]);
-
-  if (!open) return null;
 
   async function recordShareInitiation(destination: ShareDestination) {
     try {
@@ -96,6 +131,18 @@ export function ShareRecommendDialog({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("Unable to copy link");
+    }
+  }
+
+  async function handleCopyMessage() {
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      setCopiedMessage(true);
+      await recordShareInitiation("copy_link");
+      toast.success("Message and link copied");
+      setTimeout(() => setCopiedMessage(false), 2000);
+    } catch {
+      toast.error("Unable to copy message");
     }
   }
 
@@ -214,13 +261,17 @@ export function ShareRecommendDialog({
               id="share-dialog-title"
               className="text-lg font-semibold text-[#0266FC]"
             >
-              {mode === "recommend"
+              {activeMode === "endorsement"
+                ? `You endorsed ${candidate.fullName}`
+                : activeMode === "recommend"
                 ? `Recommend ${candidate.fullName}`
                 : `Share ${contentTitle || candidate.fullName}`}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              {mode === "recommend"
-                ? "Introduce this candidate through your personal referral link. Recipients decide independently whether to endorse."
+              {activeMode === "endorsement"
+                ? "Your public endorsement is recorded. Optionally share this sentence publicly to inspire others to join the campaign."
+                : activeMode === "recommend"
+                ? "Send a personalized message with your referral link to spur friends to explore and join the campaign. Recipients decide independently."
                 : "Share this verified candidate profile across your communication channels."}
             </p>
           </div>
@@ -228,13 +279,86 @@ export function ShareRecommendDialog({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="mt-5 space-y-4">
+          {hasActiveEndorsement && !contentTitle && (
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+              <button
+                type="button"
+                onClick={() => switchMessageMode("endorsement")}
+                className={`rounded-3xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeMode === "endorsement"
+                    ? "bg-[#0266FC] text-white"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                Endorsement Post
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMessageMode("recommend")}
+                className={`rounded-3xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeMode === "recommend"
+                    ? "bg-[#0266FC] text-white"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                Recommend Invite
+              </button>
+            </div>
+          )}
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label
+                htmlFor="share-message-draft"
+                className="block text-xs font-medium text-slate-600"
+              >
+                {activeMode === "endorsement"
+                  ? "Optional public endorsement sentence"
+                  : activeMode === "recommend"
+                  ? "Personalized recommendation message"
+                  : "Share message"}
+              </label>
+              <div className="flex items-center gap-3">
+                {customMessage !== defaultMessage && (
+                  <button
+                    type="button"
+                    onClick={() => setCustomMessage(defaultMessage)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0266FC] cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Reset
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCopyMessage}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0266FC] hover:underline cursor-pointer"
+                >
+                  {copiedMessage ? (
+                    <Check className="h-3 w-3" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  {copiedMessage ? "Copied" : "Copy message"}
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="share-message-draft"
+              rows={3}
+              value={customMessage}
+              onChange={(e) => setCustomMessage(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-800 focus:border-[#0266FC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0266FC]/15"
+            />
+          </div>
+
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1.5">
               {referralCode ? "Your recommendation link" : "Candidate profile link"}
@@ -365,10 +489,21 @@ export function ShareRecommendDialog({
             </div>
           )}
 
-          <p className="text-xs text-slate-500 leading-relaxed border-t border-slate-100 pt-3">
-            Note: Campaignner records share initiation when you select a channel.
-            Recording a share does not verify that a message was delivered, opened, or read.
-          </p>
+          <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3">
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Campaignner records share initiation when you select a channel.
+              Sharing is optional and does not verify delivery or reading.
+            </p>
+            {activeMode === "endorsement" && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-3xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Skip for now
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

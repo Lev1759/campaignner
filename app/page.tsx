@@ -10,9 +10,9 @@ import { CandidateEnrolmentBanner } from "@/components/home/CandidateEnrolmentBa
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   getActiveParties,
+  getFeaturedCandidates,
   getPublicPlatformStats,
   getUserEndorsementStatusMap,
-  searchPublicCandidates,
 } from "@/services/candidateService";
 import { getPlatformSettings } from "@/services/settingsService";
 
@@ -21,10 +21,10 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const user = await getCurrentUser();
 
-  const [stats, initialDirectory, parties, settings, endorsementMap] =
+  const [stats, featuredCandidates, parties, settings, endorsementMap] =
     await Promise.all([
       getPublicPlatformStats(),
-      searchPublicCandidates({ limit: 24 }),
+      getFeaturedCandidates(24),
       getActiveParties(),
       getPlatformSettings(),
       getUserEndorsementStatusMap(user?.id),
@@ -47,8 +47,8 @@ export default async function HomePage() {
           <CoreActionsSection />
 
           <CandidateDiscoverySection
-            initialCandidates={initialDirectory.candidates}
-            initialTotal={initialDirectory.total}
+            initialCandidates={featuredCandidates}
+            initialTotal={featuredCandidates.length}
             parties={parties}
             isAuthenticated={Boolean(user)}
             referralCode={user?.referralCode}

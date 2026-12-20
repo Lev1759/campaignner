@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isMongoConfigured } from "@/lib/db/mongoose";
 import { endorseCandidate } from "@/services/endorsementService";
+import { emitCandidateUpdate } from "@/lib/events/candidateBus";
 import {
   apiError,
   apiSuccess,
@@ -34,6 +35,7 @@ export async function POST(
 
   try {
     const result = await endorseCandidate(user.id, id);
+    emitCandidateUpdate({ candidateId: id, reason: "endorsement" });
     return apiSuccess(result);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "UNKNOWN";
