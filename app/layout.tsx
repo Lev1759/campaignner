@@ -1,28 +1,37 @@
-import type { Metadata } from "next";
-import { Lexend, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { AppProviders } from "@/components/providers/AppProviders";
+import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
+import { TrafficTracker } from "@/components/analytics/TrafficTracker";
 import "./globals.css";
 
-const lexend = Lexend({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-display",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-plus-jakarta-sans",
   display: "swap",
 });
 
-const inter = Inter({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
-const SITE_URL = "https://campaignner.com";
-const BRAND_TITLE = "Campaignner — Verified Civic Engagement Platform";
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://campaignner.com";
+const BRAND_TITLE = "Campaignner — Endorse. Share. Recommend.";
 const BRAND_DESCRIPTION =
-  "Campaignner is a verified civic engagement platform — connecting voters, candidates, civil society, and media in one accountable space for evidence-based political discourse.";
-const OG_IMAGE = `${SITE_URL}/og/campaignner-og.png`; 
+  "Discover political candidates, publicly endorse the people you support, and share their campaigns through your personal network.";
+
+export const viewport: Viewport = {
+  themeColor: "#0266FC",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-
- 
   title: {
     default: BRAND_TITLE,
     template: "%s | Campaignner",
@@ -31,117 +40,65 @@ export const metadata: Metadata = {
   applicationName: "Campaignner",
   keywords: [
     "Campaignner",
-    "civic engagement platform Nigeria",
-    "verified voter platform",
-    "candidate accountability Nigeria",
-    "Nigeria elections transparency",
-    "civic tech Nigeria",
-    "political portfolio",
-    "candidate manifesto",
+    "political endorsement Nigeria",
+    "candidate directory Nigeria",
+    "civic technology Nigeria",
+    "peer-to-peer recommendation",
   ],
-  authors: [{ name: "Campaignner" }],
-  creator: "Campaignner",
-  publisher: "Campaignner",
-
-  // Tells Google exactly how to index/crawl — prevents accidental noindex
-  // and explicitly allows large image previews for richer SERP snippets.
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Campaignner",
   },
-
-  alternates: {
-    canonical: SITE_URL,
-  },
-
   icons: {
-    icon: "/favicon.ico", 
-    shortcut: "/favicon.ico",
-    apple: "/apple-touch-icon.png", 
+    icon: "/assets/aistudio/Campaignner-logo-main_39b6fb8b.png",
+    shortcut: "/assets/aistudio/Campaignner-logo-main_39b6fb8b.png",
+    apple: "/assets/aistudio/Campaignner-logo-main_39b6fb8b.png",
   },
-  manifest: "/site.webmanifest", 
-
   openGraph: {
     title: BRAND_TITLE,
     description: BRAND_DESCRIPTION,
     url: SITE_URL,
     siteName: "Campaignner",
-    images: [
-      {
-        url: OG_IMAGE,
-        width: 1200,
-        height: 630,
-        alt: "Campaignner — Verified Civic Engagement Platform",
-      },
-    ],
     locale: "en_NG",
     type: "website",
+    images: [
+      {
+        url: "/og/campaignner-og.png",
+        width: 1200,
+        height: 630,
+        alt: "Campaignner — Endorse. Share. Recommend.",
+      },
+    ],
   },
-
   twitter: {
     card: "summary_large_image",
-    site: "@campaignner", 
     title: BRAND_TITLE,
     description: BRAND_DESCRIPTION,
-    images: [OG_IMAGE],
-  },
-
-  
-  other: {
-    "application-name": "Campaignner",
+    images: ["/og/campaignner-og.png"],
   },
 };
-
-
-function OrganizationSchema() {
-  const schema = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Campaignner",
-    alternateName: "Campaignner Civic Platform",
-    url: SITE_URL,
-    logo: `${SITE_URL}/og/Campaignner-logo.svg`,
-    description: BRAND_DESCRIPTION,
-    sameAs: [
-     
-      "https://x.com/CampaignnerHQ",
-      "https://www.facebook.com/campaignner",
-    ],
-  };
-
-  return (
-    <script
-      type="application/ld+json"
-      
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-    />
-  );
-}
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+
   return (
     <html
       lang="en"
-      className={`${lexend.variable} ${inter.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full`}
     >
-      <head>
-        <OrganizationSchema />
-      </head>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans bg-[#0266FC] text-white">
+        <AppProviders clerkPublishableKey={clerkKey}>
+          {children}
+          <ServiceWorkerRegister />
+          <OfflineIndicator />
+          <TrafficTracker />
+        </AppProviders>
+      </body>
     </html>
   );
 }
-
-
-
-

@@ -1,0 +1,43 @@
+import { NextRequest } from "next/server";
+import { getCurrentUser } from "@/lib/auth/session";
+import { isMongoConfigured } from "@/lib/db/mongoose";
+import { withdrawEndorsement } from "@/services/endorsementService";
+import {
+  apiError,
+  apiSuccess,
+  checkRateLimit,
+  getClientIp,
+} from "@/lib/utils/security";
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return apiError("Authentication required", 401);
+  }
+  if (!isMongoConfigured()) {
+    return apiError("Database connection is not configured", 503);
+  }
+
+  const rl = checkRateLimit(
+    `withdraw:${user.id}:${getClientIp(req.headers)}`,
+    20,
+    60_000
+  );
+  if (!rl.allowed) {
+    return apiError("Too many requests. Please wait a moment.", 429);
+  }
+
+  const { id } = await context.params;
+
+  try {
+    const result = await withdrawEndorsement(user.id, id);
+    return apiSuccess(result);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "UNKNOWN";
+    if (msg === "INVALID_ID") return apiError("Invalid candidate ID", 400);
+    return apiError("Could not withdraw endorsement", 500);
+  }
+}

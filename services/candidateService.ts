@@ -1,0 +1,386 @@
+import mongoose from "mongoose";
+import { connectToDatabase, isMongoConfigured } from "@/lib/db/mongoose";
+import {
+  CampaignContent,
+  Candidate,
+  Endorsement,
+  Party,
+  Referral,
+  Share,
+  User,
+} from "@/models";
+import { escapeRegex, isValidObjectId } from "@/lib/utils/security";
+import type {
+  PlatformStatsDTO,
+  PublicCampaignContentDTO,
+  PublicCandidateDTO,
+  PublicPartyDTO,
+} from "@/types";
+
+export interface CandidateFilterParams {
+  q?: string;
+  party?: string;
+  state?: string;
+  constituency?: string;
+  position?: string;
+  electionCycle?: string;
+  verification?: string;
+  page?: number;
+  limit?: number;
+}
+
+function mapParty(partyDoc: unknown): PublicPartyDTO | null {
+  if (!partyDoc || typeof partyDoc !== "object") return null;
+  const p = partyDoc as {
+    _id: mongoose.Types.ObjectId;
+    name: string;
+    abbreviation: string;
+    logo?: string;
+    description?: string;
+    status: "active" | "inactive";
+  };
+  return {
+    id: String(p._id),
+    name: p.name,
+    abbreviation: p.abbreviation,
+    logo: p.logo,
+    description: p.description,
+    status: p.status,
+  };
+}
+
+function mapCandidate(doc: Record<string, unknown>): PublicCandidateDTO {
+  return {
+    id: String(doc._id),
+    fullName: String(doc.fullName || ""),
+    slug: String(doc.slug || ""),
+    image: doc.image ? String(doc.image) : undefined,
+    bio: String(doc.bio || ""),
+    campaignStatement: String(doc.campaignStatement || ""),
+    party: mapParty(doc.partyId),
+    position: String(doc.position || ""),
+    state: String(doc.state || ""),
+    constituency: String(doc.constituency || ""),
+    electionCycle: String(doc.electionCycle || ""),
+    manifesto: String(doc.manifesto || ""),
+    website: doc.website ? String(doc.website) : undefined,
+    socialLinks: (doc.socialLinks as PublicCandidateDTO["socialLinks"]) || {},
+    status: doc.status as PublicCandidateDTO["status"],
+    verification: doc.verification as PublicCandidateDTO["verification"],
+    featured: Boolean(doc.featured),
+    endorsementCount: Number(doc.endorsementCount || 0),
+    shareCount: Number(doc.shareCount || 0),
+    serialNumber:
+      typeof doc.serialNumber === "number" ? doc.serialNumber : undefined,
+    age: typeof doc.age === "number" ? doc.age : undefined,
+    gender: doc.gender ? String(doc.gender) : undefined,
+    pwd: doc.pwd ? String(doc.pwd) : undefined,
+    qualifications: doc.qualifications ? String(doc.qualifications) : undefined,
+    runningMate: doc.runningMate ? String(doc.runningMate) : undefined,
+    runningMateAge:
+      typeof doc.runningMateAge === "number" ? doc.runningMateAge : undefined,
+    runningMateGender: doc.runningMateGender
+      ? String(doc.runningMateGender)
+      : undefined,
+    runningMatePwd: doc.runningMatePwd ? String(doc.runningMatePwd) : undefined,
+    runningMateQualifications: doc.runningMateQualifications
+      ? String(doc.runningMateQualifications)
+      : undefined,
+    remarks: doc.remarks ? String(doc.remarks) : undefined,
+    createdAt:
+      doc.createdAt instanceof Date
+        ? doc.createdAt.toISOString()
+        : new Date().toISOString(),
+    updatedAt:
+      doc.updatedAt instanceof Date
+        ? doc.updatedAt.toISOString()
+        : new Date().toISOString(),
+  };
+}
+
+export async function getPublicPlatformStats(): Promise<PlatformStatsDTO> {
+  const empty: PlatformStatsDTO = {
+    totalCandidates: 0,
+    verifiedCandidates: 0,
+    totalEndorsements: 0,
+    totalShares: 0,
+    totalRecommendations: 0,
+    totalCitizens: 0,
+  };
+
+  if (!isMongoConfigured()) return empty;
+  const db = await connectToDatabase();
+  if (!db) return empty;
+
+  try {
+    const [
+      totalCandidates,
+      verifiedCandidates,
+      totalEndorsements,
+      totalShares,
+      totalRecommendations,
+      totalCitizens,
+    ] = await Promise.all([
+      Candidate.countDocuments({ status: "approved" }),
+      Candidate.countDocuments({ status: "approved", verification: "verified" }),
+      Endorsement.countDocuments({ status: "active" }),
+      Share.countDocuments({}),
+      Referral.countDocuments({}),
+      User.countDocuments({ status: { $ne: "suspended" }, deletedAt: null }),
+    ]);
+
+    return {
+      totalCandidates,
+      verifiedCandidates,
+      totalEndorsements,
+      totalShares,
+      totalRecommendations,
+      totalCitizens,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export async function getUserEndorsementStatusMap(
+  userId?: string | null
+): Promise<Record<string, "active" | "withdrawn">> {
+  if (!userId || !isValidObjectId(userId)) return {};
+  if (!isMongoConfigured()) return {};
+  const db = await connectToDatabase();
+  if (!db) return {};
+
+  try {
+    const docs = await Endorsement.find({
+      userId: new mongoose.Types.ObjectId(userId),
+    })
+      .select("candidateId status")
+      .lean();
+
+    const map: Record<string, "active" | "withdrawn"> = {};
+    for (const doc of docs) {
+      map[String(doc.candidateId)] = doc.status;
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function getFeaturedCandidates(
+  limit = 6
+): Promise<PublicCandidateDTO[]> {
+  if (!isMongoConfigured()) return [];
+  const db = await connectToDatabase();
+  if (!db) return [];
+
+  try {
+    const docs = await Candidate.find({
+      status: "approved",
+      featured: true,
+    })
+      .populate("partyId")
+      .sort({ fullName: 1 })
+      .limit(limit)
+      .lean();
+
+    return docs.map((d) => mapCandidate(d as unknown as Record<string, unknown>));
+  } catch {
+    return [];
+  }
+}
+
+export async function searchPublicCandidates(params: CandidateFilterParams) {
+  const page = Math.max(1, Number(params.page || 1));
+  const limit = Math.min(24, Math.max(1, Number(params.limit || 12)));
+
+  if (!isMongoConfigured()) {
+    return {
+      candidates: [] as PublicCandidateDTO[],
+      total: 0,
+      page,
+      limit,
+      totalPages: 0,
+    };
+  }
+
+  const db = await connectToDatabase();
+  if (!db) {
+    return {
+      candidates: [] as PublicCandidateDTO[],
+      total: 0,
+      page,
+      limit,
+      totalPages: 0,
+    };
+  }
+
+  const query: Record<string, unknown> = { status: "approved" };
+
+  if (params.q && params.q.trim()) {
+    const rx = new RegExp(escapeRegex(params.q.trim()), "i");
+    query.$or = [{ fullName: rx }, { constituency: rx }, { position: rx }];
+  }
+
+  if (params.party && params.party !== "all") {
+    if (isValidObjectId(params.party)) {
+      query.partyId = new mongoose.Types.ObjectId(params.party);
+    } else {
+      const partyDoc = await Party.findOne({
+        abbreviation: params.party.toUpperCase(),
+      }).lean();
+      if (partyDoc) {
+        query.partyId = partyDoc._id;
+      } else {
+        return {
+          candidates: [] as PublicCandidateDTO[],
+          total: 0,
+          page,
+          limit,
+          totalPages: 0,
+        };
+      }
+    }
+  }
+
+  if (params.state && params.state !== "all") {
+    query.state = params.state;
+  }
+
+  if (params.constituency && params.constituency.trim()) {
+    query.constituency = new RegExp(escapeRegex(params.constituency.trim()), "i");
+  }
+
+  if (params.position && params.position !== "all") {
+    query.position = params.position;
+  }
+
+  if (params.electionCycle && params.electionCycle !== "all") {
+    query.electionCycle = params.electionCycle;
+  }
+
+  if (params.verification && params.verification !== "all") {
+    query.verification = params.verification;
+  }
+
+  const [docs, total] = await Promise.all([
+    Candidate.find(query)
+      .populate("partyId")
+      .sort({ serialNumber: 1, fullName: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    Candidate.countDocuments(query),
+  ]);
+
+  return {
+    candidates: docs.map((d) => mapCandidate(d as unknown as Record<string, unknown>)),
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+  };
+}
+
+export async function getActiveParties(): Promise<PublicPartyDTO[]> {
+  if (!isMongoConfigured()) return [];
+  const db = await connectToDatabase();
+  if (!db) return [];
+
+  try {
+    const docs = await Party.find({ status: "active" })
+      .sort({ abbreviation: 1 })
+      .lean();
+    return docs.map((p) => ({
+      id: String(p._id),
+      name: p.name,
+      abbreviation: p.abbreviation,
+      logo: p.logo,
+      description: p.description,
+      status: p.status,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getPublicCandidateBySlug(slug: string, userId?: string | null) {
+  if (!isMongoConfigured()) return null;
+  const db = await connectToDatabase();
+  if (!db) return null;
+
+  const doc = await Candidate.findOne({
+    slug: slug.toLowerCase(),
+    status: "approved",
+  })
+    .populate("partyId")
+    .lean();
+
+  if (!doc) return null;
+
+  const contents = await CampaignContent.find({
+    candidateId: doc._id,
+    status: "published",
+  })
+    .sort({ publishedAt: -1, createdAt: -1 })
+    .lean();
+
+  let userEndorsementStatus: "active" | "withdrawn" | null = null;
+  if (userId && isValidObjectId(userId)) {
+    const endorsement = await Endorsement.findOne({
+      userId: new mongoose.Types.ObjectId(userId),
+      candidateId: doc._id,
+    }).lean();
+    if (endorsement) {
+      userEndorsementStatus = endorsement.status;
+    }
+  }
+
+  const mappedContents: PublicCampaignContentDTO[] = contents.map((c) => ({
+    id: String(c._id),
+    candidateId: String(c.candidateId),
+    title: c.title,
+    caption: c.caption,
+    contentType: c.contentType,
+    mediaUrl: c.mediaUrl,
+    thumbnailUrl: c.thumbnailUrl,
+    altText: c.altText,
+    status: c.status,
+    publishedAt: c.publishedAt ? new Date(c.publishedAt).toISOString() : undefined,
+    createdAt: new Date(c.createdAt).toISOString(),
+  }));
+
+  return {
+    candidate: mapCandidate(doc as unknown as Record<string, unknown>),
+    contents: mappedContents,
+    userEndorsementStatus,
+  };
+}
+
+export async function getSimilarCandidates(
+  excludeId: string,
+  limit = 4
+): Promise<PublicCandidateDTO[]> {
+  if (!isMongoConfigured()) return [];
+  const db = await connectToDatabase();
+  if (!db) return [];
+
+  try {
+    const match: Record<string, unknown> = { status: "approved" };
+    if (isValidObjectId(excludeId)) {
+      match._id = { $ne: new mongoose.Types.ObjectId(excludeId) };
+    }
+
+    const sampled = await Candidate.aggregate([
+      { $match: match },
+      { $sample: { size: Math.max(1, limit) } },
+    ]);
+
+    const populated = await Candidate.populate(sampled, { path: "partyId" });
+    return populated.map((d) =>
+      mapCandidate(d as unknown as Record<string, unknown>)
+    );
+  } catch {
+    return [];
+  }
+}

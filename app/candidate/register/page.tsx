@@ -1,9 +1,5 @@
-import CandidateOnboardingForm from "@/components/candidate/CandidateOnboardingForm";
+import { redirect } from "next/navigation";
 
-export default function Page(){
-    return(
-        <div className="max-w-5xl mx-auto">
-            <CandidateOnboardingForm />
-        </div>
-    )
+export default function LegacyCandidateRegisterRedirect() {
+  redirect("/candidate-enrolment");
 }
