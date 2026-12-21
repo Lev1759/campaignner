@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { connectToDatabase, isMongoConfigured } from "@/lib/db/mongoose";
 import { Candidate, Share } from "@/models";
 import { shareEventSchema } from "@/lib/validation/schemas";
+import { emitCandidateUpdate } from "@/lib/events/candidateBus";
 import {
   apiError,
   apiSuccess,
@@ -56,6 +57,8 @@ export async function POST(
     }),
     Candidate.updateOne({ _id: candidate._id }, { $inc: { shareCount: 1 } }),
   ]);
+
+  emitCandidateUpdate({ candidateId: String(candidate._id), reason: "share" });
 
   return apiSuccess({
     recorded: true,

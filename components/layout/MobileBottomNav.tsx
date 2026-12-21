@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, UserRound, Users } from "lucide-react";
+import { BarChart3, Home, UserRound, Users } from "lucide-react";
 import { useScrollDirection } from "@/lib/hooks/useScrollDirection";
 
 const NAV_ITEMS = [
@@ -18,6 +18,13 @@ const NAV_ITEMS = [
     icon: Users,
     isActive: (pathname: string) =>
       pathname === "/candidates" || pathname.startsWith("/candidates/"),
+  },
+  {
+    href: "/analytics",
+    label: "Analytics",
+    icon: BarChart3,
+    isActive: (pathname: string) =>
+      pathname === "/analytics" || pathname.startsWith("/analytics/"),
   },
   {
     href: "/dashboard",
@@ -50,7 +57,7 @@ export function MobileBottomNav() {
         isVisible ? "translate-y-0" : "translate-y-full pointer-events-none"
       }`}
     >
-      <div className="grid h-16 grid-cols-3 items-stretch">
+      <div className="grid h-16 grid-cols-4 items-stretch">
         {NAV_ITEMS.map(({ href, label, icon: Icon, isActive }) => {
           const active = isActive(pathname);
           return (

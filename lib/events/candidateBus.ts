@@ -5,6 +5,7 @@ export type CandidateUpdateReason =
   | "updated"
   | "deleted"
   | "endorsement"
+  | "share"
   | "party_updated";
 
 export interface CandidateUpdateEvent {

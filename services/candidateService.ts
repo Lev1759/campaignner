@@ -142,6 +142,55 @@ export async function getPublicPlatformStats(): Promise<PlatformStatsDTO> {
   }
 }
 
+export interface TopEndorsedCandidateDTO {
+  id: string;
+  fullName: string;
+  slug: string;
+  position: string;
+  partyAbbreviation: string;
+  image?: string;
+  endorsementCount: number;
+  shareCount: number;
+}
+
+export async function getTopEndorsedCandidates(
+  limit = 6
+): Promise<TopEndorsedCandidateDTO[]> {
+  if (!isMongoConfigured()) return [];
+  const db = await connectToDatabase();
+  if (!db) return [];
+
+  const safeLimit = Math.min(20, Math.max(1, Number(limit || 6)));
+
+  try {
+    const docs = await Candidate.find({ status: "approved" })
+      .populate("partyId", "abbreviation")
+      .sort({ endorsementCount: -1, shareCount: -1, fullName: 1 })
+      .limit(safeLimit)
+      .select("fullName slug position partyId image endorsementCount shareCount")
+      .lean();
+
+    return docs.map((doc) => {
+      const party =
+        doc.partyId && typeof doc.partyId === "object" && "abbreviation" in doc.partyId
+          ? String((doc.partyId as { abbreviation?: string }).abbreviation || "IND")
+          : "IND";
+      return {
+        id: String(doc._id),
+        fullName: String(doc.fullName || ""),
+        slug: String(doc.slug || ""),
+        position: String(doc.position || ""),
+        partyAbbreviation: party,
+        image: doc.image ? String(doc.image) : undefined,
+        endorsementCount: Number(doc.endorsementCount || 0),
+        shareCount: Number(doc.shareCount || 0),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function getUserEndorsementStatusMap(
   userId?: string | null
 ): Promise<Record<string, "active" | "withdrawn">> {
