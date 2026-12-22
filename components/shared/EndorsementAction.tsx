@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, Share2, ThumbsUp, UserPlus, X } from "lucide-react";
+import { EndorsementCelebration } from "./EndorsementCelebration";
 import { ShareRecommendDialog, type ShareDialogMode } from "./ShareRecommendDialog";
 import type { PublicCandidateDTO } from "@/types";
 
@@ -31,6 +32,7 @@ export function EndorsementAction({
   const [submitting, setSubmitting] = useState(false);
   const [shareDialogMode, setShareDialogMode] =
     useState<ShareDialogMode | null>(null);
+  const [celebrationKey, setCelebrationKey] = useState(0);
 
   const isActive = endorsementStatus === "active";
 
@@ -57,13 +59,16 @@ export function EndorsementAction({
       setConfirmOpen(false);
 
       if (json.data.status === "active") {
+        setCelebrationKey((k) => k + 1);
         toast.success(`Public endorsement recorded for ${candidate.fullName}`, {
           action: {
             label: "Share Update",
             onClick: () => setShareDialogMode("endorsement"),
           },
         });
-        setShareDialogMode("endorsement");
+        window.setTimeout(() => {
+          setShareDialogMode("endorsement");
+        }, 700);
       } else {
         toast.success(`Endorsement withdrawn for ${candidate.fullName}`);
       }
@@ -88,29 +93,36 @@ export function EndorsementAction({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={onEndorseClick}
-          className={`inline-flex items-center justify-center gap-2 rounded-3xl px-7 py-3.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0266FC] ${
-            isActive
-              ? "border border-[#0266FC]/35 bg-white text-[#0266FC] hover:bg-[#0266FC]/5"
-              : "bg-[#0266FC] text-white hover:bg-[#0152CC]"
-          }`}
-        >
-          {isActive ? (
-            <>
-              <CheckCircle2 className="h-4 w-4 text-[#0266FC]" />
-              Endorsed (Withdraw)
-            </>
-          ) : (
-            <>
-              <ThumbsUp className="h-4 w-4 text-white" />
-              {endorsementStatus === "withdrawn"
-                ? "Re-endorse Candidate"
-                : "Endorse Candidate"}
-            </>
-          )}
-        </button>
+        <div className="relative inline-flex shrink-0">
+          <EndorsementCelebration
+            activeKey={celebrationKey}
+            variant="onLight"
+            onComplete={() => setCelebrationKey(0)}
+          />
+          <button
+            type="button"
+            onClick={onEndorseClick}
+            className={`relative inline-flex items-center justify-center gap-2.5 rounded-3xl px-8 py-4 text-base font-bold transition-transform active:scale-95 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0266FC] ${
+              isActive
+                ? "border border-[#0266FC]/35 bg-white text-[#0266FC] hover:bg-[#0266FC]/5"
+                : "bg-[#0266FC] text-white hover:bg-[#0152CC]"
+            }`}
+          >
+            {isActive ? (
+              <>
+                <CheckCircle2 className="h-5 w-5 text-[#0266FC]" aria-hidden="true" />
+                Endorsed (Withdraw)
+              </>
+            ) : (
+              <>
+                <ThumbsUp className="h-5 w-5 text-white" aria-hidden="true" />
+                {endorsementStatus === "withdrawn"
+                  ? "Re-endorse Candidate"
+                  : "Endorse Candidate"}
+              </>
+            )}
+          </button>
+        </div>
 
         <button
           type="button"

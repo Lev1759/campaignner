@@ -1,4 +1,5 @@
 import {
+  getCivicChartData,
   getPublicPlatformStats,
   getTopEndorsedCandidates,
 } from "@/services/candidateService";
@@ -6,9 +7,10 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [stats, topCandidates] = await Promise.all([
+  const [stats, topCandidates, chartData] = await Promise.all([
     getPublicPlatformStats(),
     getTopEndorsedCandidates(6),
+    getCivicChartData(),
   ]);
 
   return Response.json(
@@ -17,6 +19,7 @@ export async function GET() {
       data: {
         stats,
         topCandidates,
+        chartData,
         updatedAt: new Date().toISOString(),
       },
     },

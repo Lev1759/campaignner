@@ -13,7 +13,19 @@ import {
   X,
 } from "lucide-react";
 import { CandidateEditMenu } from "@/components/shared/CandidateEditMenu";
+import { EndorsementCelebration } from "@/components/shared/EndorsementCelebration";
 import type { PublicCandidateDTO, PublicPartyDTO } from "@/types";
+
+const FEATURED_LIMIT = 8;
+
+function shuffleCandidates(list: PublicCandidateDTO[]): PublicCandidateDTO[] {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 interface CandidateDiscoverySectionProps {
   initialCandidates: PublicCandidateDTO[];
@@ -66,8 +78,10 @@ export function CandidateDiscoverySection({
 
   const [q, setQ] = useState("");
   const queryRef = useRef("");
+  const initialSlice = initialCandidates.slice(0, FEATURED_LIMIT);
+  const visibleIdsRef = useRef<string[]>(initialSlice.map((c) => c.id));
   const [candidates, setCandidates] =
-    useState<PublicCandidateDTO[]>(initialCandidates);
+    useState<PublicCandidateDTO[]>(initialSlice);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
@@ -77,6 +91,10 @@ export function CandidateDiscoverySection({
   const [confirmCandidate, setConfirmCandidate] =
     useState<PublicCandidateDTO | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [celebrating, setCelebrating] = useState<{
+    id: string;
+    key: number;
+  } | null>(null);
 
   const hasSearch = q.trim().length > 0;
 
@@ -88,13 +106,41 @@ export function CandidateDiscoverySection({
   useEffect(() => {
     let active = true;
     const eventSource = new EventSource(
-      "/api/candidates/featured/stream?limit=24"
+      "/api/candidates/featured/stream?limit=50"
     );
 
-    const refreshFiltered = async (searchQuery: string) => {
+    const reconcileVisibleSlice = (pool: PublicCandidateDTO[]) => {
+      const byId = new Map(pool.map((c) => [c.id, c]));
+      const kept: PublicCandidateDTO[] = [];
+      for (const id of visibleIdsRef.current) {
+        const match = byId.get(id);
+        if (match) kept.push(match);
+      }
+
+      if (kept.length < FEATURED_LIMIT) {
+        const keptIds = new Set(kept.map((c) => c.id));
+        const remaining = shuffleCandidates(
+          pool.filter((c) => !keptIds.has(c.id))
+        );
+        for (const candidate of remaining) {
+          if (kept.length >= FEATURED_LIMIT) break;
+          kept.push(candidate);
+        }
+      }
+
+      const next = kept.slice(0, FEATURED_LIMIT);
+      visibleIdsRef.current = next.map((c) => c.id);
+      return next;
+    };
+
+    const refreshFiltered = async (searchQuery: string, rotate = false) => {
       try {
-        const params = new URLSearchParams({ limit: "24" });
-        if (searchQuery) params.set("q", searchQuery);
+        const params = new URLSearchParams({ limit: String(FEATURED_LIMIT) });
+        if (searchQuery) {
+          params.set("q", searchQuery);
+        } else if (rotate) {
+          params.set("random", "1");
+        }
         const res = await fetch(`/api/candidates/featured?${params.toString()}`, {
           cache: "no-store",
         });
@@ -104,7 +150,11 @@ export function CandidateDiscoverySection({
           data?: { candidates: PublicCandidateDTO[]; total: number };
         };
         if (active && json.success && json.data && queryRef.current === searchQuery) {
-          setCandidates(json.data.candidates);
+          const next = json.data.candidates.slice(0, FEATURED_LIMIT);
+          if (!searchQuery) {
+            visibleIdsRef.current = next.map((c) => c.id);
+          }
+          setCandidates(next);
           setFetchError(null);
         }
       } catch {
@@ -124,7 +174,7 @@ export function CandidateDiscoverySection({
           candidates?: PublicCandidateDTO[];
         };
         if (Array.isArray(payload.candidates)) {
-          setCandidates(payload.candidates);
+          setCandidates(reconcileVisibleSlice(payload.candidates));
           setFetchError(null);
         }
       } catch {
@@ -133,7 +183,7 @@ export function CandidateDiscoverySection({
     };
 
     const handleManualRefresh = () => {
-      void refreshFiltered(queryRef.current);
+      void refreshFiltered(queryRef.current, !queryRef.current);
     };
 
     eventSource.addEventListener("featured", handleFeaturedEvent as EventListener);
@@ -155,8 +205,13 @@ export function CandidateDiscoverySection({
       setLoading(true);
       setFetchError(null);
       try {
-        const params = new URLSearchParams({ limit: "24" });
-        if (q.trim()) params.set("q", q.trim());
+        const trimmed = q.trim();
+        const params = new URLSearchParams({ limit: String(FEATURED_LIMIT) });
+        if (trimmed) {
+          params.set("q", trimmed);
+        } else {
+          params.set("random", "1");
+        }
 
         const res = await fetch(`/api/candidates/featured?${params.toString()}`, {
           signal: controller.signal,
@@ -175,7 +230,11 @@ export function CandidateDiscoverySection({
           return;
         }
 
-        setCandidates(json.data.candidates);
+        const next = json.data.candidates.slice(0, FEATURED_LIMIT);
+        if (!trimmed) {
+          visibleIdsRef.current = next.map((c) => c.id);
+        }
+        setCandidates(next);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setFetchError("Unable to reach featured candidates list.");
@@ -264,6 +323,7 @@ export function CandidateDiscoverySection({
       setConfirmCandidate(null);
 
       if (nextStatus === "active") {
+        setCelebrating({ id: targetCandidate.id, key: Date.now() });
         toast.success(`Endorsement recorded for ${targetCandidate.fullName}`);
       } else {
         toast.success(`Endorsement withdrawn for ${targetCandidate.fullName}`);
@@ -428,29 +488,38 @@ export function CandidateDiscoverySection({
                   </div>
 
                   <div className="p-5 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => handleEndorseClick(candidate)}
-                      className="flex w-full items-center justify-center gap-2 rounded-3xl bg-white px-7 py-4 text-sm font-bold text-[#0266FC] shadow-sm transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
-                    >
-                      {isEndorsed ? (
-                        <>
-                          <CheckCircle2
-                            className="h-4 w-4 text-[#0266FC]"
-                            aria-hidden="true"
-                          />
-                          Endorsed
-                        </>
-                      ) : (
-                        <>
-                          <ThumbsUp
-                            className="h-4 w-4 text-[#0266FC]"
-                            aria-hidden="true"
-                          />
-                          Endorse
-                        </>
+                    <div className="relative">
+                      {celebrating?.id === candidate.id && (
+                        <EndorsementCelebration
+                          activeKey={celebrating.key}
+                          variant="onDark"
+                          onComplete={() => setCelebrating(null)}
+                        />
                       )}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEndorseClick(candidate)}
+                        className="relative flex w-full items-center justify-center gap-2.5 rounded-3xl bg-white px-7 py-4 text-base font-bold text-[#0266FC] shadow-sm transition-transform hover:bg-white/90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
+                      >
+                        {isEndorsed ? (
+                          <>
+                            <CheckCircle2
+                              className="h-5 w-5 text-[#0266FC]"
+                              aria-hidden="true"
+                            />
+                            Endorsed
+                          </>
+                        ) : (
+                          <>
+                            <ThumbsUp
+                              className="h-5 w-5 text-[#0266FC]"
+                              aria-hidden="true"
+                            />
+                            Endorse
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

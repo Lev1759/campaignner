@@ -1,13 +1,21 @@
 import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 import { PWAInstallButton } from "@/components/pwa/PWAInstallButton";
+import { getCurrentUser } from "@/lib/auth/session";
 
 interface SiteFooterProps {
   contactEmail?: string;
+  isAdmin?: boolean;
 }
 
-export function SiteFooter({
+export async function SiteFooter({
   contactEmail = "admin@campaignner.com",
+  isAdmin,
 }: SiteFooterProps) {
+  const showAdminDashboard =
+    typeof isAdmin === "boolean"
+      ? isAdmin
+      : (await getCurrentUser())?.role === "admin";
   return (
     <footer className="border-t border-white/25 bg-[#0266FC] text-white mt-auto pb-16 md:pb-0">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
@@ -48,6 +56,14 @@ export function SiteFooter({
                   className="transition-opacity hover:opacity-80"
                 >
                   Candidates
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/analytics"
+                  className="transition-opacity hover:opacity-80"
+                >
+                  Analytics
                 </Link>
               </li>
               <li>
@@ -121,14 +137,22 @@ export function SiteFooter({
         <div className="mt-12 flex flex-col gap-2 border-t border-white/25 pt-6 text-xs text-white/85 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Campaignner. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-4">
-            {process.env.NODE_ENV === "development" && (
+            {showAdminDashboard ? (
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Admin Dashboard
+              </Link>
+            ) : process.env.NODE_ENV === "development" ? (
               <Link
                 href="/admin"
                 className="font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
               >
                 Admin Preview (Dev)
               </Link>
-            )}
+            ) : null}
             <p>Independent of INEC and all registered political parties.</p>
           </div>
         </div>

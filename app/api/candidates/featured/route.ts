@@ -10,8 +10,10 @@ export async function GET(req: NextRequest) {
     ? Math.min(50, Math.max(1, rawLimit))
     : 24;
   const q = searchParams.get("q")?.trim() || undefined;
+  const randomParam = searchParams.get("random");
+  const random = randomParam === "1" || randomParam === "true";
 
-  const featured = await getFeaturedCandidates(limit, q);
+  const featured = await getFeaturedCandidates(limit, q, { random });
 
   return Response.json(
     {

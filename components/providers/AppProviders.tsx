@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { NavigationProgress } from "@/components/navigation/NavigationProgress";
 import { PullToRefresh } from "@/components/navigation/PullToRefresh";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { MobileSplashScreen } from "@/components/pwa/MobileSplashScreen";
 
 export function AppProviders({
   children,
@@ -15,6 +16,7 @@ export function AppProviders({
 }) {
   const content = (
     <>
+      <MobileSplashScreen />
       <NavigationProgress />
       <PullToRefresh />
       {children}

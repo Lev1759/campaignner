@@ -24,7 +24,7 @@ export default async function HomePage() {
   const [stats, featuredCandidates, parties, settings, endorsementMap] =
     await Promise.all([
       getPublicPlatformStats(),
-      getFeaturedCandidates(24),
+      getFeaturedCandidates(8, undefined, { random: true }),
       getActiveParties(),
       getPlatformSettings(),
       getUserEndorsementStatusMap(user?.id),

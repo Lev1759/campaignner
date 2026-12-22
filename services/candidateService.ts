@@ -191,6 +191,193 @@ export async function getTopEndorsedCandidates(
   }
 }
 
+export interface CivicDailyTrendPoint {
+  date: string;
+  label: string;
+  endorsements: number;
+  shares: number;
+  recommendations: number;
+}
+
+export interface PartyBreakdownDTO {
+  abbreviation: string;
+  name: string;
+  candidateCount: number;
+  endorsementCount: number;
+  shareCount: number;
+}
+
+export interface CivicChartDataDTO {
+  dailyTrend: CivicDailyTrendPoint[];
+  partyBreakdown: PartyBreakdownDTO[];
+}
+
+export async function getCivicChartData(): Promise<CivicChartDataDTO> {
+  const days: CivicDailyTrendPoint[] = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+    const dateKey = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString("en-NG", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+    days.push({
+      date: dateKey,
+      label,
+      endorsements: 0,
+      shares: 0,
+      recommendations: 0,
+    });
+  }
+
+  const empty: CivicChartDataDTO = {
+    dailyTrend: days,
+    partyBreakdown: [],
+  };
+
+  if (!isMongoConfigured()) return empty;
+  const db = await connectToDatabase();
+  if (!db) return empty;
+
+  const startDate = new Date(`${days[0].date}T00:00:00.000Z`);
+
+  try {
+    const [endorsementRows, shareRows, referralRows, partyRows] = await Promise.all([
+      Endorsement.aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            status: "active",
+            endorsedAt: { $gte: startDate },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$endorsedAt",
+                timezone: "UTC",
+              },
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Share.aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            createdAt: { $gte: startDate },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: "UTC",
+              },
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Referral.aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            createdAt: { $gte: startDate },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: "UTC",
+              },
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Candidate.aggregate<{
+        _id: string;
+        name: string;
+        candidateCount: number;
+        endorsementCount: number;
+        shareCount: number;
+      }>([
+        { $match: { status: "approved" } },
+        {
+          $lookup: {
+            from: "parties",
+            localField: "partyId",
+            foreignField: "_id",
+            as: "party",
+          },
+        },
+        {
+          $unwind: {
+            path: "$party",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $group: {
+            _id: { $ifNull: ["$party.abbreviation", "IND"] },
+            name: {
+              $first: { $ifNull: ["$party.name", "Independent"] },
+            },
+            candidateCount: { $sum: 1 },
+            endorsementCount: { $sum: { $ifNull: ["$endorsementCount", 0] } },
+            shareCount: { $sum: { $ifNull: ["$shareCount", 0] } },
+          },
+        },
+        {
+          $sort: {
+            endorsementCount: -1,
+            candidateCount: -1,
+            _id: 1,
+          },
+        },
+        { $limit: 8 },
+      ]),
+    ]);
+
+    const dayMap = new Map(days.map((d) => [d.date, d]));
+    for (const row of endorsementRows) {
+      const target = dayMap.get(row._id);
+      if (target) target.endorsements = row.count;
+    }
+    for (const row of shareRows) {
+      const target = dayMap.get(row._id);
+      if (target) target.shares = row.count;
+    }
+    for (const row of referralRows) {
+      const target = dayMap.get(row._id);
+      if (target) target.recommendations = row.count;
+    }
+
+    const partyBreakdown: PartyBreakdownDTO[] = partyRows.map((row) => ({
+      abbreviation: String(row._id || "IND"),
+      name: String(row.name || "Independent"),
+      candidateCount: Number(row.candidateCount || 0),
+      endorsementCount: Number(row.endorsementCount || 0),
+      shareCount: Number(row.shareCount || 0),
+    }));
+
+    return {
+      dailyTrend: days,
+      partyBreakdown,
+    };
+  } catch {
+    return empty;
+  }
+}
+
 export async function getUserEndorsementStatusMap(
   userId?: string | null
 ): Promise<Record<string, "active" | "withdrawn">> {
@@ -218,7 +405,8 @@ export async function getUserEndorsementStatusMap(
 
 export async function getFeaturedCandidates(
   limit = 24,
-  q?: string
+  q?: string,
+  options?: { random?: boolean }
 ): Promise<PublicCandidateDTO[]> {
   if (!isMongoConfigured()) return [];
   const db = await connectToDatabase();
@@ -236,6 +424,17 @@ export async function getFeaturedCandidates(
   }
 
   try {
+    if (options?.random) {
+      const sampled = await Candidate.aggregate([
+        { $match: query },
+        { $sample: { size: safeLimit } },
+      ]);
+      const populated = await Candidate.populate(sampled, { path: "partyId" });
+      return populated.map((d) =>
+        mapCandidate(d as unknown as Record<string, unknown>)
+      );
+    }
+
     const docs = await Candidate.find(query)
       .populate("partyId")
       .sort({ serialNumber: 1, fullName: 1 })

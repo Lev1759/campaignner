@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { PublicAnalyticsClient } from "@/components/analytics/PublicAnalyticsClient";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
+  getCivicChartData,
   getPublicPlatformStats,
   getTopEndorsedCandidates,
 } from "@/services/candidateService";
@@ -18,10 +19,11 @@ export const metadata: Metadata = {
 };
 
 export default async function PublicAnalyticsPage() {
-  const [user, stats, topCandidates, settings] = await Promise.all([
+  const [user, stats, topCandidates, chartData, settings] = await Promise.all([
     getCurrentUser(),
     getPublicPlatformStats(),
     getTopEndorsedCandidates(6),
+    getCivicChartData(),
     getPlatformSettings(),
   ]);
 
@@ -33,6 +35,7 @@ export default async function PublicAnalyticsPage() {
         <PublicAnalyticsClient
           initialStats={stats}
           initialTopCandidates={topCandidates}
+          initialChartData={chartData}
           initialUpdatedAt={new Date().toISOString()}
         />
       </main>

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import {
+  getCivicChartData,
   getPublicPlatformStats,
   getTopEndorsedCandidates,
 } from "@/services/candidateService";
@@ -33,13 +34,15 @@ export async function GET(req: NextRequest) {
       const pushSnapshot = async () => {
         if (closed) return;
         try {
-          const [stats, topCandidates] = await Promise.all([
+          const [stats, topCandidates, chartData] = await Promise.all([
             getPublicPlatformStats(),
             getTopEndorsedCandidates(6),
+            getCivicChartData(),
           ]);
           sendEvent("civic", {
             stats,
             topCandidates,
+            chartData,
             updatedAt: new Date().toISOString(),
           });
         } catch {
