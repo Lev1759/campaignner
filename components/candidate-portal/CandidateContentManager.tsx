@@ -34,6 +34,14 @@ const CONTENT_TYPES: Array<{ value: ContentType; label: string }> = [
   { value: "announcement", label: "Campaign Announcement" },
 ];
 
+function isImageUpdate(item: CandidateContentItem): boolean {
+  return Boolean(
+    item.mediaUrl &&
+      (item.contentType === "photo" || item.contentType === "poster") &&
+      !/\.pdf(\?|$)/i.test(item.mediaUrl)
+  );
+}
+
 export function CandidateContentManager({
   initialItems,
   publishingSuspended,
@@ -339,14 +347,16 @@ export function CandidateContentManager({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewItem(item)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    Preview
-                  </button>
+                  {isImageUpdate(item) && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewItem(item)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Preview
+                    </button>
+                  )}
                   {item.status !== "published" && !publishingSuspended && (
                     <button
                       type="button"
@@ -389,13 +399,17 @@ export function CandidateContentManager({
         )}
       </div>
 
-      {previewItem && (
+      {previewItem && isImageUpdate(previewItem) && previewItem.mediaUrl && (
         <div
           role="dialog"
           aria-modal="true"
+          onClick={() => setPreviewItem(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
         >
-          <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 space-y-4"
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase text-[#0266FC]">
@@ -413,28 +427,17 @@ export function CandidateContentManager({
                 Close
               </button>
             </div>
-            {previewItem.mediaUrl && previewItem.contentType === "video" && (
-              <video
-                src={previewItem.mediaUrl}
-                controls
-                className="w-full rounded-lg border border-slate-200 max-h-72 bg-black"
-              />
-            )}
-            {previewItem.mediaUrl &&
-              previewItem.contentType !== "video" &&
-              !previewItem.mediaUrl.toLowerCase().endsWith(".pdf") && (
-                <img
-                  src={previewItem.mediaUrl}
-                  alt={previewItem.altText || previewItem.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full rounded-lg border border-slate-200 max-h-72 object-contain bg-slate-50"
-                />
-              )}
             {previewItem.caption && (
               <p className="text-sm text-slate-700 whitespace-pre-line">
                 {previewItem.caption}
               </p>
             )}
+            <img
+              src={previewItem.mediaUrl}
+              alt={previewItem.altText || previewItem.title}
+              referrerPolicy="no-referrer"
+              className="w-full rounded-lg border border-slate-200 max-h-72 object-contain bg-slate-50"
+            />
           </div>
         </div>
       )}

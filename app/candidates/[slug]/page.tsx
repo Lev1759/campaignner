@@ -80,6 +80,7 @@ export default async function CandidateProfilePage({
   const similarCandidates = await getSimilarCandidates(candidate.id, 4);
   const refCode = typeof sp.ref === "string" ? sp.ref : undefined;
 
+  const isUnverified = candidate.verification !== "verified";
   const partyAbbr = candidate.party?.abbreviation || "Independent";
   const makeEditHref = (section?: string) => {
     const params = new URLSearchParams({
@@ -160,13 +161,15 @@ export default async function CandidateProfilePage({
                   <VerificationBadge verification={candidate.verification} />
                 </div>
 
-                <CandidateEditMenu
-                  candidateName={candidate.fullName}
-                  requestEditHref={makeEditHref()}
-                  variant="inline"
-                  buttonLabel="Edit"
-                  menuItems={editMenuItems}
-                />
+                {isUnverified && (
+                  <CandidateEditMenu
+                    candidateName={candidate.fullName}
+                    requestEditHref={makeEditHref()}
+                    variant="inline"
+                    buttonLabel="Edit"
+                    menuItems={editMenuItems}
+                  />
+                )}
               </div>
 
               <p className="text-base font-semibold text-[#0266FC]">
@@ -230,22 +233,24 @@ export default async function CandidateProfilePage({
                 <h2 className="text-lg font-semibold text-[#0266FC]">
                   Campaign Statement
                 </h2>
-                <CandidateEditMenu
-                  candidateName={candidate.fullName}
-                  requestEditHref={makeEditHref("Campaign Statement")}
-                  variant="inline"
-                  buttonLabel="Edit"
-                  menuItems={[
-                    {
-                      label: "Edit Campaign Statement",
-                      href: makeEditHref("Campaign Statement"),
-                    },
-                    {
-                      label: "Edit Profile Details",
-                      href: makeEditHref("Profile Details"),
-                    },
-                  ]}
-                />
+                {isUnverified && (
+                  <CandidateEditMenu
+                    candidateName={candidate.fullName}
+                    requestEditHref={makeEditHref("Campaign Statement")}
+                    variant="inline"
+                    buttonLabel="Edit"
+                    menuItems={[
+                      {
+                        label: "Edit Campaign Statement",
+                        href: makeEditHref("Campaign Statement"),
+                      },
+                      {
+                        label: "Edit Profile Details",
+                        href: makeEditHref("Profile Details"),
+                      },
+                    ]}
+                  />
+                )}
               </div>
               <p
                 className={`text-sm leading-relaxed whitespace-pre-line ${
@@ -264,22 +269,24 @@ export default async function CandidateProfilePage({
                 <h2 className="text-lg font-semibold text-[#0266FC]">
                   Biography &amp; Public Record
                 </h2>
-                <CandidateEditMenu
-                  candidateName={candidate.fullName}
-                  requestEditHref={makeEditHref("Biography & Public Record")}
-                  variant="inline"
-                  buttonLabel="Edit"
-                  menuItems={[
-                    {
-                      label: "Edit Biography",
-                      href: makeEditHref("Biography & Public Record"),
-                    },
-                    {
-                      label: "Edit Qualifications",
-                      href: makeEditHref("Qualifications"),
-                    },
-                  ]}
-                />
+                {isUnverified && (
+                  <CandidateEditMenu
+                    candidateName={candidate.fullName}
+                    requestEditHref={makeEditHref("Biography & Public Record")}
+                    variant="inline"
+                    buttonLabel="Edit"
+                    menuItems={[
+                      {
+                        label: "Edit Biography",
+                        href: makeEditHref("Biography & Public Record"),
+                      },
+                      {
+                        label: "Edit Qualifications",
+                        href: makeEditHref("Qualifications"),
+                      },
+                    ]}
+                  />
+                )}
               </div>
               <p
                 className={`text-sm leading-relaxed whitespace-pre-line ${
@@ -296,18 +303,22 @@ export default async function CandidateProfilePage({
                   <h2 className="text-lg font-semibold text-[#0266FC]">
                     Manifesto &amp; Policy Priorities
                   </h2>
-                  <CandidateEditMenu
-                    candidateName={candidate.fullName}
-                    requestEditHref={makeEditHref("Manifesto & Policy Priorities")}
-                    variant="inline"
-                    buttonLabel="Edit"
-                    menuItems={[
-                      {
-                        label: "Edit Manifesto",
-                        href: makeEditHref("Manifesto & Policy Priorities"),
-                      },
-                    ]}
-                  />
+                  {isUnverified && (
+                    <CandidateEditMenu
+                      candidateName={candidate.fullName}
+                      requestEditHref={makeEditHref(
+                        "Manifesto & Policy Priorities"
+                      )}
+                      variant="inline"
+                      buttonLabel="Edit"
+                      menuItems={[
+                        {
+                          label: "Edit Manifesto",
+                          href: makeEditHref("Manifesto & Policy Priorities"),
+                        },
+                      ]}
+                    />
+                  )}
                 </div>
                 <div className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">
                   {candidate.manifesto}
