@@ -39,6 +39,10 @@ export function AdminApplicationsClient({
   const [selected, setSelected] = useState<AdminApplicationRow | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [lastInviteUrl, setLastInviteUrl] = useState<{
+    applicantName: string;
+    url: string;
+  } | null>(null);
 
   const filtered = applications.filter((a) => {
     const matchesQ =
@@ -68,7 +72,7 @@ export function AdminApplicationsClient({
       });
       const json = (await res.json()) as {
         success: boolean;
-        data?: { status: ApplicationStatus };
+        data?: { status: ApplicationStatus; onboardingUrl?: string };
         error?: string;
       };
       if (!res.ok || !json.success || !json.data) {
@@ -82,10 +86,16 @@ export function AdminApplicationsClient({
           a.id === id ? { ...a, status: nextStatus, adminNotes } : a
         )
       );
+      if (action === "approve" && json.data.onboardingUrl) {
+        setLastInviteUrl({
+          applicantName: selected?.applicantName || "Candidate",
+          url: json.data.onboardingUrl,
+        });
+      }
       setSelected(null);
       toast.success(
         action === "approve"
-          ? "Application approved & onboarding invitation sent"
+          ? "Application approved & onboarding link generated"
           : `Application marked as ${nextStatus.replaceAll("_", " ")}`
       );
       router.refresh();
@@ -98,6 +108,42 @@ export function AdminApplicationsClient({
 
   return (
     <div className="space-y-6">
+      {lastInviteUrl && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <p className="text-sm font-semibold text-emerald-900">
+              Onboarding link ready for {lastInviteUrl.applicantName}
+            </p>
+            <p className="truncate font-mono text-xs text-emerald-800">
+              {lastInviteUrl.url}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(lastInviteUrl.url);
+                  toast.success("Onboarding link copied");
+                } catch {
+                  toast.error("Could not copy link automatically");
+                }
+              }}
+              className="rounded-lg bg-[#0266FC] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0152CC] cursor-pointer"
+            >
+              Copy Link
+            </button>
+            <button
+              type="button"
+              onClick={() => setLastInviteUrl(null)}
+              className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-xl border border-slate-200 bg-white p-4">
         <input
           type="search"
@@ -305,9 +351,11 @@ export function AdminApplicationsClient({
                 type="button"
                 disabled={submitting}
                 onClick={() => handleReviewAction(selected.id, "approve")}
-                className="rounded-lg bg-[#0266FC] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0152CC] disabled:opacity-60"
+                className="rounded-lg bg-[#0266FC] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0152CC] disabled:opacity-60 cursor-pointer"
               >
-                Approve &amp; Send Onboarding Invite
+                {selected.status === "approved"
+                  ? "Regenerate & Resend Invite"
+                  : "Approve & Send Onboarding Invite"}
               </button>
               <button
                 type="button"

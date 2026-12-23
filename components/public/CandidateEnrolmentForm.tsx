@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { CheckCircle2, FileText, Search, Trash2 } from "lucide-react";
 import { candidateApplicationSchema } from "@/lib/validation/schemas";
+import { normalizeOptionalHttpUrl } from "@/lib/utils/url";
 import { CloudinaryUploadButton } from "@/components/shared/CloudinaryUploadButton";
 import {
   NIGERIAN_STATE_NAMES,
@@ -16,6 +17,9 @@ import type { PublicPartyDTO, SupportingDocument } from "@/types";
 import type { z } from "zod";
 
 type FormValues = z.input<typeof candidateApplicationSchema>;
+
+const FIELD_CLASS =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0266FC] focus:ring-2 focus:ring-[#0266FC]/15 focus:outline-none";
 
 interface CandidateEnrolmentFormProps {
   parties: PublicPartyDTO[];
@@ -28,6 +32,7 @@ export function CandidateEnrolmentForm({
   electionCycles,
   initialRef,
 }: CandidateEnrolmentFormProps) {
+  const defaultCycle = electionCycles[0] || "2027 General Elections";
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [documents, setDocuments] = useState<SupportingDocument[]>([]);
 
@@ -52,29 +57,31 @@ export function CandidateEnrolmentForm({
           value: p.abbreviation,
         }))
       : POLITICAL_PARTIES_DEFAULT.map((p) => ({
-          id: "",
+          id: p.abbreviation,
           label: `${p.abbreviation} — ${p.name}`,
           value: p.abbreviation,
         }));
 
+  const emptyDefaults: FormValues = {
+    applicantName: "",
+    email: "",
+    phone: "",
+    partyName: "",
+    partyId: "",
+    position: "",
+    state: "",
+    constituency: "",
+    electionCycle: defaultCycle,
+    website: "",
+    introduction: "",
+    additionalInformation: "",
+    supportingDocuments: [],
+    consent: false as unknown as true,
+  };
+
   const form = useForm<FormValues>({
     resolver: zodResolver(candidateApplicationSchema),
-    defaultValues: {
-      applicantName: "",
-      email: "",
-      phone: "",
-      partyName: "",
-      partyId: "",
-      position: "",
-      state: "",
-      constituency: "",
-      electionCycle: electionCycles[0] || "2027 General Elections",
-      website: "",
-      introduction: "",
-      additionalInformation: "",
-      supportingDocuments: [],
-      consent: false as unknown as true,
-    },
+    defaultValues: emptyDefaults,
   });
 
   async function onSubmit(values: FormValues) {
@@ -82,11 +89,16 @@ export function CandidateEnrolmentForm({
       const selectedParty = partyOptions.find(
         (p) => p.value === values.partyName
       );
+      const normalizedWebsite = values.website?.trim()
+        ? normalizeOptionalHttpUrl(values.website)
+        : "";
+
       const res = await fetch("/api/candidate-applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
+          website: normalizedWebsite,
           partyId: selectedParty?.id || undefined,
           supportingDocuments: documents,
         }),
@@ -95,8 +107,19 @@ export function CandidateEnrolmentForm({
         success: boolean;
         data?: { reference: string };
         error?: string;
+        errors?: Record<string, string[]>;
       };
       if (!res.ok || !json.success || !json.data) {
+        if (json.errors) {
+          for (const [field, messages] of Object.entries(json.errors)) {
+            if (messages?.[0]) {
+              form.setError(field as Path<FormValues>, {
+                type: "server",
+                message: messages[0],
+              });
+            }
+          }
+        }
         toast.error(json.error || "Failed to submit application");
         return;
       }
@@ -105,7 +128,7 @@ export function CandidateEnrolmentForm({
       toast.success(
         `Application submitted! Reference: ${json.data.reference}`
       );
-      form.reset();
+      form.reset(emptyDefaults);
       setDocuments([]);
     } catch {
       toast.error("Network error submitting application");
@@ -151,7 +174,7 @@ export function CandidateEnrolmentForm({
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 text-slate-900">
       {submittedRef ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-8 space-y-4">
           <div className="flex items-center gap-2 text-emerald-900 font-semibold text-lg">
@@ -172,7 +195,7 @@ export function CandidateEnrolmentForm({
             <button
               type="button"
               onClick={() => setSubmittedRef(null)}
-              className="text-sm font-medium text-[#0266FC] hover:underline"
+              className="text-sm font-medium text-[#0266FC] hover:underline cursor-pointer"
             >
               Submit another application
             </button>
@@ -181,6 +204,7 @@ export function CandidateEnrolmentForm({
       ) : (
         <form
           onSubmit={form.handleSubmit(onSubmit)}
+          noValidate
           className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6"
         >
           <div className="border-b border-slate-100 pb-4">
@@ -195,13 +219,18 @@ export function CandidateEnrolmentForm({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="enrol-name"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Full Name *
               </label>
               <input
+                id="enrol-name"
                 type="text"
+                placeholder="Enter your full legal name"
                 {...form.register("applicantName")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+                className={FIELD_CLASS}
               />
               {form.formState.errors.applicantName && (
                 <p className="mt-1 text-xs text-red-600">
@@ -211,13 +240,18 @@ export function CandidateEnrolmentForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="enrol-email"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Email Address *
               </label>
               <input
+                id="enrol-email"
                 type="email"
+                placeholder="name@example.com"
                 {...form.register("email")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+                className={FIELD_CLASS}
               />
               {form.formState.errors.email && (
                 <p className="mt-1 text-xs text-red-600">
@@ -227,14 +261,18 @@ export function CandidateEnrolmentForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="enrol-phone"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Phone Number *
               </label>
               <input
+                id="enrol-phone"
                 type="tel"
                 placeholder="+234..."
                 {...form.register("phone")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+                className={FIELD_CLASS}
               />
               {form.formState.errors.phone && (
                 <p className="mt-1 text-xs text-red-600">
@@ -244,16 +282,20 @@ export function CandidateEnrolmentForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="enrol-party"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Political Party *
               </label>
               <select
+                id="enrol-party"
                 {...form.register("partyName")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+                className={FIELD_CLASS}
               >
                 <option value="">Select political party</option>
                 {partyOptions.map((p) => (
-                  <option key={p.value} value={p.value}>
+                  <option key={p.id || p.value} value={p.value}>
                     {p.label}
                   </option>
                 ))}
@@ -266,12 +308,16 @@ export function CandidateEnrolmentForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="enrol-position"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Political Position *
               </label>
               <select
+                id="enrol-position"
                 {...form.register("position")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+                className={FIELD_CLASS}
               >
                 <option value="">Select office contested</option>
                 {POLITICAL_POSITIONS.map((pos) => (
@@ -288,12 +334,16 @@ export function CandidateEnrolmentForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="enrol-state"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 State *
               </label>
               <select
+                id="enrol-state"
                 {...form.register("state")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+                className={FIELD_CLASS}
               >
                 <option value="">Select state</option>
                 {NIGERIAN_STATE_NAMES.map((s) => (
@@ -310,14 +360,18 @@ export function CandidateEnrolmentForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="enrol-constituency"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Constituency *
               </label>
               <input
+                id="enrol-constituency"
                 type="text"
                 placeholder="e.g., Lagos Central Senatorial District"
                 {...form.register("constituency")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+                className={FIELD_CLASS}
               />
               {form.formState.errors.constituency && (
                 <p className="mt-1 text-xs text-red-600">
@@ -327,12 +381,16 @@ export function CandidateEnrolmentForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="enrol-cycle"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Election Cycle *
               </label>
               <select
+                id="enrol-cycle"
                 {...form.register("electionCycle")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+                className={FIELD_CLASS}
               >
                 {electionCycles.map((c) => (
                   <option key={c} value={c}>
@@ -340,19 +398,32 @@ export function CandidateEnrolmentForm({
                   </option>
                 ))}
               </select>
+              {form.formState.errors.electionCycle && (
+                <p className="mt-1 text-xs text-red-600">
+                  {form.formState.errors.electionCycle.message}
+                </p>
+              )}
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor="enrol-website"
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Campaign Website (Optional)
             </label>
             <input
-              type="url"
-              placeholder="https://..."
+              id="enrol-website"
+              type="text"
+              inputMode="url"
+              placeholder="https://mycampaign.com or mycampaign.com"
               {...form.register("website")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+              className={FIELD_CLASS}
             />
+            <p className="mt-1 text-xs text-slate-500">
+              Leave blank if you do not have a campaign website yet.
+            </p>
             {form.formState.errors.website && (
               <p className="mt-1 text-xs text-red-600">
                 {form.formState.errors.website.message}
@@ -361,14 +432,18 @@ export function CandidateEnrolmentForm({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor="enrol-intro"
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Candidate Introduction *
             </label>
             <textarea
+              id="enrol-intro"
               rows={4}
               placeholder="Provide an overview of your candidacy, public record, and key priorities."
               {...form.register("introduction")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+              className={FIELD_CLASS}
             />
             {form.formState.errors.introduction && (
               <p className="mt-1 text-xs text-red-600">
@@ -378,14 +453,18 @@ export function CandidateEnrolmentForm({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor="enrol-additional"
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Additional Information (Optional)
             </label>
             <textarea
+              id="enrol-additional"
               rows={3}
               placeholder="Party nomination reference, campaign coordinator contact, or verification notes."
               {...form.register("additionalInformation")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+              className={FIELD_CLASS}
             />
           </div>
 
@@ -437,7 +516,7 @@ export function CandidateEnrolmentForm({
                         setDocuments((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label="Remove document"
-                      className="text-slate-500 hover:text-red-600"
+                      className="text-slate-500 hover:text-red-600 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -452,7 +531,7 @@ export function CandidateEnrolmentForm({
               <input
                 type="checkbox"
                 {...form.register("consent")}
-                className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0266FC]"
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0266FC] accent-[#0266FC]"
               />
               <span>
                 I confirm that the information provided is accurate and consent
@@ -470,7 +549,7 @@ export function CandidateEnrolmentForm({
           <button
             type="submit"
             disabled={form.formState.isSubmitting}
-            className="rounded-lg bg-[#0266FC] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0152CC] disabled:opacity-50 transition-colors"
+            className="rounded-lg bg-[#0266FC] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0152CC] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {form.formState.isSubmitting
               ? "Submitting Application..."
@@ -493,6 +572,7 @@ export function CandidateEnrolmentForm({
 
         <form
           onSubmit={handleStatusLookup}
+          noValidate
           className="grid grid-cols-1 gap-3 sm:grid-cols-3"
         >
           <input
@@ -500,19 +580,21 @@ export function CandidateEnrolmentForm({
             value={lookupRef}
             onChange={(e) => setLookupRef(e.target.value)}
             placeholder="Reference (e.g. CMP-2026-A1B2C3)"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono focus:border-[#0266FC] focus:outline-none"
+            aria-label="Application reference"
+            className={`${FIELD_CLASS} font-mono`}
           />
           <input
             type="email"
             value={lookupEmail}
             onChange={(e) => setLookupEmail(e.target.value)}
             placeholder="Application Email"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0266FC] focus:outline-none"
+            aria-label="Application email"
+            className={FIELD_CLASS}
           />
           <button
             type="submit"
             disabled={lookupLoading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-[#0266FC] hover:bg-slate-50"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-[#0266FC] hover:bg-slate-50 cursor-pointer disabled:opacity-50"
           >
             <Search className="h-4 w-4 text-[#0266FC]" />
             {lookupLoading ? "Checking..." : "Check Status"}

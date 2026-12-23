@@ -59,8 +59,8 @@ export async function POST(req: NextRequest) {
     return apiError("Database not configured", 503);
   }
 
-  const body = (await req.json().catch(() => null)) as { token?: string } | null;
-  const token = body?.token?.trim();
+  const body = (await req.json().catch(() => null)) as { token?: unknown } | null;
+  const token = typeof body?.token === "string" ? body.token.trim() : "";
   if (!token) {
     return apiError("Invitation token is required", 400);
   }

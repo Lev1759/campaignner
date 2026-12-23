@@ -431,7 +431,7 @@ export function CandidateDiscoverySection({
               return (
                 <article
                   key={candidate.id}
-                  className="group relative flex flex-col justify-between rounded-2xl border border-white/30 bg-[#0266FC] text-white transition-colors hover:border-white/70"
+                  className="candidate-card-scale group relative flex flex-col justify-between rounded-2xl border border-white/30 bg-[#0266FC] text-white transition-colors hover:border-white/70"
                 >
                   <div>
                     {isUnverified && (

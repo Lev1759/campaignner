@@ -31,7 +31,7 @@ export default async function CandidateEnrolmentPage({
   const cycleNames = settings.electionCycles.map((c) => c.name);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f8fafc]">
+    <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900">
       <SiteHeader user={user} />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6 space-y-8">

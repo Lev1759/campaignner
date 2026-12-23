@@ -1,8 +1,32 @@
+export function normalizeOptionalHttpUrl(
+  url: string | undefined | null
+): string {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  // Allow bare domains such as example.com or www.example.ng/about
+  if (!/\s/.test(trimmed) && /^[^./\s]+\.[^/\s]+/.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+
+  return trimmed;
+}
+
 export function isSafeHttpUrl(url: string | undefined | null): boolean {
   if (!url || !url.trim()) return true;
   try {
     const parsed = new URL(url.trim());
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    const hostname = parsed.hostname;
+    if (!hostname) return false;
+    return hostname === "localhost" || hostname.includes(".");
   } catch {
     return false;
   }

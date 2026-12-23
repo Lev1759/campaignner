@@ -50,7 +50,9 @@ export async function PATCH(
 
   const { action, adminNotes } = parsed.data;
   const now = new Date();
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://campaignner.com";
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "") ||
+    req.nextUrl.origin;
 
   if (adminNotes !== undefined) {
     application.adminNotes = adminNotes;
@@ -166,6 +168,7 @@ export async function PATCH(
       status: application.status,
       candidateId: String(candidate._id),
       candidateSlug: candidate.slug,
+      onboardingUrl,
     });
   }
 

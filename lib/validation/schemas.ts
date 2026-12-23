@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { isSafeHttpUrl, isSafeImageRef } from "@/lib/utils/url";
+import {
+  isSafeHttpUrl,
+  isSafeImageRef,
+  normalizeOptionalHttpUrl,
+} from "@/lib/utils/url";
 
 const optionalSafeUrl = z
   .string()
@@ -7,9 +11,15 @@ const optionalSafeUrl = z
   .max(300)
   .optional()
   .or(z.literal(""))
-  .refine((val) => !val || isSafeHttpUrl(val), {
-    message: "Must be a valid http:// or https:// URL",
-  });
+  .refine(
+    (val) => {
+      if (!val || !val.trim()) return true;
+      return isSafeHttpUrl(normalizeOptionalHttpUrl(val));
+    },
+    {
+      message: "Enter a valid website URL (e.g. https://example.com)",
+    }
+  );
 
 const optionalSafeImageUrl = z
   .string()

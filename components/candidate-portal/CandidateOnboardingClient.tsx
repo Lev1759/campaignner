@@ -108,7 +108,9 @@ export function CandidateOnboardingClient({
           Onboarding Invitation Unavailable
         </h1>
         <p className="text-sm text-slate-600 max-w-md mx-auto">
-          {error || "This invitation link is invalid, expired, or already used."}
+          {error || "This invitation link is invalid, expired, or already used."}{" "}
+          If your application was already approved, ask a Campaignner
+          administrator to resend a fresh onboarding link.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link

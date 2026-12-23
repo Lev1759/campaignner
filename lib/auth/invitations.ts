@@ -1,16 +1,9 @@
 import crypto from "crypto";
 
-let ephemeralInvitationSecret: string | null = null;
-function getInvitationSecret(): string {
-  if (process.env.INVITATION_SECRET?.trim()) {
-    return process.env.INVITATION_SECRET.trim();
-  }
-  if (!ephemeralInvitationSecret) {
-    ephemeralInvitationSecret = crypto.randomBytes(32).toString("hex");
-  }
-  return ephemeralInvitationSecret;
-}
-
+/**
+ * Generates a cryptographically strong, single-use onboarding token (256-bit)
+ * and its deterministic SHA-256 digest for storage in MongoDB.
+ */
 export function generateOnboardingToken(): {
   rawToken: string;
   tokenHash: string;
@@ -22,9 +15,15 @@ export function generateOnboardingToken(): {
   return { rawToken, tokenHash, expiresAt };
 }
 
+/**
+ * Uses deterministic SHA-256 for high-entropy random tokens so invitation links
+ * remain valid across server restarts, workers, and serverless deployments.
+ * If INVITATION_SECRET is explicitly set, uses HMAC-SHA256 for keyed digests.
+ */
 export function hashOnboardingToken(rawToken: string): string {
-  return crypto
-    .createHmac("sha256", getInvitationSecret())
-    .update(rawToken)
-    .digest("hex");
+  const secret = process.env.INVITATION_SECRET?.trim();
+  if (secret) {
+    return crypto.createHmac("sha256", secret).update(rawToken).digest("hex");
+  }
+  return crypto.createHash("sha256").update(rawToken).digest("hex");
 }

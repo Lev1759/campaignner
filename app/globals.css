@@ -33,6 +33,20 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
+/* Global +2px typography scale across the entire app (non-inline so candidate cards can reset cleanly) */
+@theme {
+  --text-xs: 0.875rem;      /* 12px -> 14px */
+  --text-sm: 1rem;          /* 14px -> 16px */
+  --text-base: 1.125rem;    /* 16px -> 18px */
+  --text-lg: 1.25rem;       /* 18px -> 20px */
+  --text-xl: 1.375rem;      /* 20px -> 22px */
+  --text-2xl: 1.625rem;     /* 24px -> 26px */
+  --text-3xl: 2rem;         /* 30px -> 32px */
+  --text-4xl: 2.375rem;     /* 36px -> 38px */
+  --text-5xl: 3.125rem;     /* 48px -> 50px */
+  --text-6xl: 3.875rem;     /* 60px -> 62px */
+}
+
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
@@ -61,8 +75,21 @@
   }
   body {
     @apply bg-background text-foreground antialiased overscroll-y-contain;
+    font-size: 1.125rem;
   }
   html {
     @apply font-sans scroll-smooth overscroll-y-contain;
   }
+}
+
+/* Preserve original typography scale inside candidate cards */
+.candidate-card-scale {
+  font-size: 1rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
 }

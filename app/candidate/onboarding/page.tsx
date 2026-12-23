@@ -14,8 +14,8 @@ export default async function CandidateOnboardingPage({
   const user = await getCurrentUser();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f8fafc]">
-      <SiteHeader />
+    <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900">
+      <SiteHeader user={user} />
       <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-12 sm:px-6">
         <CandidateOnboardingClient
           token={token?.trim() || null}

@@ -17,6 +17,7 @@ import {
   isValidObjectId,
   sanitizeMongoInput,
 } from "@/lib/utils/security";
+import { normalizeOptionalHttpUrl } from "@/lib/utils/url";
 
 function generateApplicationReference(): string {
   const year = new Date().getFullYear();
@@ -34,7 +35,21 @@ export async function POST(req: NextRequest) {
   }
 
   const rawBody = await req.json().catch(() => null);
-  const parsed = candidateApplicationSchema.safeParse(sanitizeMongoInput(rawBody));
+  const sanitized = sanitizeMongoInput(rawBody);
+  const normalizedBody =
+    sanitized && typeof sanitized === "object"
+      ? {
+          ...(sanitized as Record<string, unknown>),
+          website:
+            typeof (sanitized as Record<string, unknown>).website === "string"
+              ? normalizeOptionalHttpUrl(
+                  (sanitized as Record<string, unknown>).website as string
+                )
+              : "",
+        }
+      : sanitized;
+
+  const parsed = candidateApplicationSchema.safeParse(normalizedBody);
   if (!parsed.success) {
     return apiError(
       "Please check the highlighted form fields.",

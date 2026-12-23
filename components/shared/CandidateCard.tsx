@@ -27,7 +27,7 @@ export function CandidateCard({ candidate }: { candidate: PublicCandidateDTO }) 
     : "Independent";
 
   return (
-    <article className="group relative flex flex-col justify-between rounded-2xl border border-white/30 bg-[#0266FC] text-white transition-colors hover:border-white/70">
+    <article className="candidate-card-scale group relative flex flex-col justify-between rounded-2xl border border-white/30 bg-[#0266FC] text-white transition-colors hover:border-white/70">
       <div>
         {isUnverified && (
           <CandidateEditMenu
