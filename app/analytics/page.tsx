@@ -16,6 +16,28 @@ export const metadata: Metadata = {
   title: "Live Civic Analytics",
   description:
     "View real-time civic activity across Campaignner and the live countdown to Nigeria's 2027 General Elections.",
+  openGraph: {
+    title: "Live Civic Analytics | Campaignner",
+    description:
+      "View real-time civic activity across Campaignner and the live countdown to Nigeria's 2027 General Elections.",
+    type: "website",
+    images: [
+      {
+        url: "/og/analytics-og.jpg",
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "Campaignner Live Civic Analytics — Real-time civic activity & 2027 Election Countdown",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Live Civic Analytics | Campaignner",
+    description:
+      "View real-time civic activity across Campaignner and the live countdown to Nigeria's 2027 General Elections.",
+    images: ["/og/analytics-og.jpg"],
+  },
 };
 
 export default async function PublicAnalyticsPage() {

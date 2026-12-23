@@ -16,6 +16,28 @@ export const metadata: Metadata = {
   title: "Candidate Directory",
   description:
     "Browse verified Nigerian political candidates alphabetically by party, state, constituency, office, and election cycle.",
+  openGraph: {
+    title: "Candidate Directory | Campaignner",
+    description:
+      "Browse verified Nigerian political candidates alphabetically by party, state, constituency, office, and election cycle.",
+    type: "website",
+    images: [
+      {
+        url: "/og/candidates-og.jpg",
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "Campaignner Candidate Directory — Discover verified candidates by party, state & office",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Candidate Directory | Campaignner",
+    description:
+      "Browse verified Nigerian political candidates alphabetically by party, state, constituency, office, and election cycle.",
+    images: ["/og/candidates-og.jpg"],
+  },
 };
 
 export default async function CandidatesPage({

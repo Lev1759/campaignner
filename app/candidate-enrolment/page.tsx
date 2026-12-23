@@ -13,6 +13,28 @@ export const metadata: Metadata = {
   title: "Candidate Enrolment",
   description:
     "Apply for a verified political candidate profile on Campaignner through administrative review.",
+  openGraph: {
+    title: "Candidate Enrolment | Campaignner",
+    description:
+      "Apply for a verified political candidate profile on Campaignner through administrative review.",
+    type: "website",
+    images: [
+      {
+        url: "/og/enrolment-og.jpg",
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "Campaignner Candidate Enrolment — Apply for a verified public candidate profile",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Candidate Enrolment | Campaignner",
+    description:
+      "Apply for a verified political candidate profile on Campaignner through administrative review.",
+    images: ["/og/enrolment-og.jpg"],
+  },
 };
 
 export default async function CandidateEnrolmentPage({

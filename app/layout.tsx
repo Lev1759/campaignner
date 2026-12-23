@@ -65,10 +65,11 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/og/campaignner-og.png",
+        url: "/og/campaignner-og.jpg",
         width: 1200,
         height: 630,
-        alt: "Campaignner — Endorse. Share. Recommend.",
+        type: "image/jpeg",
+        alt: "Campaignner — Your Voice. Your Support. Your Choice.",
       },
     ],
   },
@@ -76,7 +77,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: BRAND_TITLE,
     description: BRAND_DESCRIPTION,
-    images: ["/og/campaignner-og.png"],
+    images: ["/og/campaignner-og.jpg"],
   },
 };
 
