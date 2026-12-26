@@ -105,6 +105,12 @@ export default async function HowItWorksPage() {
           >
             Candidate Enrolment
           </Link>
+          <Link
+            href="/install"
+            className="inline-flex items-center justify-center rounded-3xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-[#0266FC] hover:bg-slate-50"
+          >
+            Install App Guide
+          </Link>
         </div>
       </main>
 

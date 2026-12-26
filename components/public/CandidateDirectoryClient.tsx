@@ -264,16 +264,16 @@ export function CandidateDirectoryClient({
 
       {/* Grid / Loading / Empty */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-52 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
+              className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white p-4"
             />
           ))}
         </div>
       ) : candidates.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {candidates.map((candidate) => (
             <CandidateCard key={candidate.id} candidate={candidate} />
           ))}

@@ -92,76 +92,123 @@ export function EndorsementAction({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative inline-flex shrink-0">
-          <EndorsementCelebration
-            activeKey={celebrationKey}
-            variant="onLight"
-            onComplete={() => setCelebrationKey(0)}
-          />
-          <button
-            type="button"
-            onClick={onEndorseClick}
-            className={`relative inline-flex items-center justify-center gap-2.5 rounded-3xl px-8 py-4 text-base font-bold transition-transform active:scale-95 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0266FC] ${
-              isActive
-                ? "border border-[#0266FC]/35 bg-white text-[#0266FC] hover:bg-[#0266FC]/5"
-                : "bg-[#0266FC] text-white hover:bg-[#0152CC]"
-            }`}
-          >
+      {/* Primary Endorsement Card */}
+      <div className="rounded-2xl border border-[#0266FC]/20 bg-white p-4 sm:p-6 shadow-xs space-y-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            {isActive ? (
+              <CheckCircle2
+                className="h-5 w-5 shrink-0 text-[#0266FC]"
+                aria-hidden="true"
+              />
+            ) : (
+              <ThumbsUp
+                className="h-4 w-4 shrink-0 text-[#0266FC]"
+                aria-hidden="true"
+              />
+            )}
+            <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0266FC]">
+              {isActive ? "Endorsement Recorded" : "Public Endorsement"}
+            </h2>
+          </div>
+
+          <p className="text-xs sm:text-sm leading-relaxed text-slate-600">
             {isActive ? (
               <>
-                <CheckCircle2 className="h-5 w-5 text-[#0266FC]" aria-hidden="true" />
-                Endorsed (Withdraw)
+                Your voluntary public support for{" "}
+                <strong className="font-semibold text-slate-900">
+                  {candidate.fullName}
+                </strong>{" "}
+                is now active. This is not an official election vote, and you
+                can withdraw at any time.
               </>
             ) : (
               <>
-                <ThumbsUp className="h-5 w-5 text-white" aria-hidden="true" />
-                {endorsementStatus === "withdrawn"
-                  ? "Re-endorse Candidate"
-                  : "Endorse Candidate"}
+                Declare voluntary public support for{" "}
+                <strong className="font-semibold text-slate-900">
+                  {candidate.fullName}
+                </strong>{" "}
+                on Campaignner. This is not an official election vote, and you
+                can withdraw at any time.
               </>
             )}
-          </button>
+          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShareDialogMode("share")}
-          className="inline-flex items-center justify-center gap-2 rounded-3xl border border-[#0266FC]/35 bg-white px-6 py-3.5 text-sm font-semibold text-[#0266FC] hover:bg-[#0266FC]/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0266FC]"
-        >
-          <Share2 className="h-4 w-4 text-[#0266FC]" />
-          Share Profile
-        </button>
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div className="min-w-0">
+            <p className="font-mono text-xl sm:text-2xl font-extrabold text-[#0266FC] tabular-nums leading-none">
+              {count.toLocaleString()}
+            </p>
+            <p className="mt-1 truncate text-xs text-slate-600">
+              public {count === 1 ? "endorsement" : "endorsements"}
+            </p>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (!isAuthenticated) {
-              router.push(
-                `/sign-in?redirect_url=${encodeURIComponent(`/candidates/${candidate.slug}`)}`
-              );
-              return;
-            }
-            setShareDialogMode("recommend");
-          }}
-          className="inline-flex items-center justify-center gap-2 rounded-3xl border border-[#0266FC]/35 bg-white px-6 py-3.5 text-sm font-semibold text-[#0266FC] hover:bg-[#0266FC]/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0266FC]"
-        >
-          <UserPlus className="h-4 w-4 text-[#0266FC]" />
-          Recommend
-        </button>
+          <div className="relative inline-flex shrink-0">
+            <EndorsementCelebration
+              activeKey={celebrationKey}
+              variant="onLight"
+              onComplete={() => setCelebrationKey(0)}
+            />
+            <button
+              type="button"
+              onClick={onEndorseClick}
+              className="relative inline-flex items-center justify-center gap-2 rounded-full bg-[#0266FC] px-5 py-2.5 sm:px-6 sm:py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#0152CC] active:scale-95 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0266FC]"
+            >
+              <ThumbsUp className="h-4 w-4 text-white" aria-hidden="true" />
+              <span>
+                {isActive
+                  ? "Endorsed"
+                  : endorsementStatus === "withdrawn"
+                  ? "Re-endorse"
+                  : "Endorse"}
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="space-y-1">
-        <p className="text-xs text-slate-600">
-          <span className="font-mono font-semibold text-[#0266FC] tabular-nums">
-            {count.toLocaleString()}
-          </span>{" "}
-          public {count === 1 ? "endorsement" : "endorsements"}
-        </p>
-        <p className="text-[11px] leading-snug text-slate-500">
-          Endorsements express voluntary public support and do not represent
-          official election votes.
-        </p>
+      {/* Share & Recommend Card */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs space-y-3.5">
+        <div className="space-y-1">
+          <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+            Ready to tell your circle?
+          </h3>
+          <p className="text-xs sm:text-sm leading-relaxed text-slate-600">
+            {isActive
+              ? `“I just endorsed ${candidate.fullName} on Campaignner. View their profile and decide for yourself.”`
+              : `“Check out ${candidate.fullName} on Campaignner. View their profile and decide for yourself.”`}
+          </p>
+        </div>
+
+        <div className="flex flex-row items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setShareDialogMode("share")}
+            className="inline-flex flex-1 min-w-0 items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-[#0266FC]/35 bg-white px-3 py-2.5 sm:px-5 text-xs sm:text-sm font-semibold text-[#0266FC] hover:bg-[#0266FC]/5 transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0266FC]"
+          >
+            <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#0266FC]" aria-hidden="true" />
+            <span className="truncate">Share Profile</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!isAuthenticated) {
+                router.push(
+                  `/sign-in?redirect_url=${encodeURIComponent(`/candidates/${candidate.slug}`)}`
+                );
+                return;
+              }
+              setShareDialogMode("recommend");
+            }}
+            className="inline-flex flex-1 min-w-0 items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-[#0266FC]/35 bg-white px-3 py-2.5 sm:px-5 text-xs sm:text-sm font-semibold text-[#0266FC] hover:bg-[#0266FC]/5 transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0266FC]"
+          >
+            <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#0266FC]" aria-hidden="true" />
+            <span className="truncate">Recommend</span>
+          </button>
+        </div>
       </div>
 
       {/* Confirmation dialog */}

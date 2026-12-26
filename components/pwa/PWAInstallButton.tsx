@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Download, X } from "lucide-react";
 import { usePWAInstall } from "./usePWAInstall";
@@ -85,13 +86,22 @@ export function PWAInstallButton({
                   Tap <strong>Add</strong> to install Campaignner.
                 </li>
               </ol>
-              <button
-                type="button"
-                onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full rounded-lg bg-[#0266FC] py-2 text-sm font-medium text-white hover:bg-[#0152CC] transition-colors"
-              >
-                Done
-              </button>
+              <div className="mt-5 flex flex-col gap-2">
+                <Link
+                  href="/install"
+                  onClick={() => setShowIOSGuide(false)}
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2 text-center text-sm font-medium text-[#0266FC] hover:bg-slate-50 transition-colors"
+                >
+                  View Full Android &amp; iOS Guide
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowIOSGuide(false)}
+                  className="w-full rounded-lg bg-[#0266FC] py-2 text-sm font-medium text-white hover:bg-[#0152CC] transition-colors"
+                >
+                  Done
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -99,5 +109,15 @@ export function PWAInstallButton({
     );
   }
 
-  return null;
+  return (
+    <Link
+      href="/install"
+      className={`inline-flex items-center gap-2 border transition-colors whitespace-nowrap shrink-0 font-semibold ${btnStyle} ${
+        compact ? "px-4 py-1.5 text-xs" : "px-5 py-2.5 text-sm"
+      }`}
+    >
+      <Download className={`w-3.5 h-3.5 ${iconStyle}`} />
+      Install Guide
+    </Link>
+  );
 }

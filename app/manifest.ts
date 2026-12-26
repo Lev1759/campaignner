@@ -14,6 +14,18 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0266FC",
     icons: [
       {
+        src: "/android-chrome-192x192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/android-chrome-512x512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
         src: "/assets/aistudio/Campaignner-logo-main_39b6fb8b.png",
         sizes: "512x512",
         type: "image/png",

@@ -133,105 +133,102 @@ export default async function CandidateProfilePage({
         destination={`/candidates/${candidate.slug}`}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        <Link
-          href="/candidates"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0152CC] mb-6"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Candidate Directory
-        </Link>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-4 pb-12 sm:px-6 sm:pt-8 space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/candidates"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0152CC]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Candidate Directory
+          </Link>
+        </div>
 
-        {/* Candidate Header Card */}
-        <section className="relative rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-stretch">
-            <div className="relative h-80 w-full shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:h-auto sm:min-h-[240px] sm:w-56 sm:self-stretch md:w-64 lg:w-72">
-              {candidate.image ? (
-                <img
-                  src={candidate.image}
-                  alt={`${candidate.fullName} portrait`}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-top sm:absolute sm:inset-0"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[#E3F2FD] text-4xl font-bold text-[#0266FC] sm:absolute sm:inset-0">
-                  {initials || "CN"}
-                </div>
-              )}
-            </div>
-
-            <div className="flex-1 min-w-0 space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl font-bold tracking-tight text-[#0266FC] sm:text-3xl">
-                    {candidate.fullName}
-                  </h1>
-                  <VerificationBadge verification={candidate.verification} />
-                </div>
-
-                {isUnverified && (
-                  <CandidateEditMenu
-                    candidateName={candidate.fullName}
-                    requestEditHref={makeEditHref()}
-                    variant="inline"
-                    buttonLabel="Edit"
-                    menuItems={editMenuItems}
-                  />
-                )}
+        {/* Hero Portrait Banner */}
+        <section className="relative -mx-4 overflow-hidden bg-slate-900 sm:mx-0 sm:rounded-2xl sm:shadow-sm">
+          <div className="relative h-72 w-full sm:h-96 md:h-[26rem]">
+            {candidate.image ? (
+              <img
+                src={candidate.image}
+                alt={`${candidate.fullName} portrait`}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover object-top"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-[#0266FC] text-5xl font-extrabold text-white">
+                {initials || "CN"}
               </div>
+            )}
 
-              <p className="text-base font-semibold text-[#0266FC]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent"
+            />
+
+            {isUnverified && (
+              <div className="absolute right-4 top-4 z-20">
+                <CandidateEditMenu
+                  candidateName={candidate.fullName}
+                  requestEditHref={makeEditHref()}
+                  variant="inline"
+                  buttonLabel="Edit"
+                  menuItems={editMenuItems}
+                />
+              </div>
+            )}
+
+            <div className="absolute inset-x-0 bottom-0 z-10 p-5 sm:p-8 space-y-1">
+              <p className="text-xs sm:text-sm font-medium text-white/90">
+                {partyAbbr}
+                <span aria-hidden="true" className="mx-1.5 text-white/60">
+                  ·
+                </span>
                 {candidate.position}
-              </p>
-
-              <p className="text-sm text-slate-600">
-                {candidate.party
-                  ? `${candidate.party.name} (${candidate.party.abbreviation})`
-                  : "Independent"}
-                <span aria-hidden="true" className="mx-2 text-slate-400">
-                  ·
-                </span>
-                {candidate.state}
-                <span aria-hidden="true" className="mx-2 text-slate-400">
-                  ·
-                </span>
-                {candidate.constituency}
-                <span aria-hidden="true" className="mx-2 text-slate-400">
+                <span aria-hidden="true" className="mx-1.5 text-white/60">
                   ·
                 </span>
                 {candidate.electionCycle}
               </p>
 
-              <div className="pt-2">
-                <EndorsementAction
-                  candidate={candidate}
-                  initialEndorsementStatus={userEndorsementStatus}
-                  isAuthenticated={Boolean(user)}
-                  referralCode={user?.referralCode}
-                  sharerName={user?.name}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl md:text-3xl leading-tight">
+                  {candidate.fullName}
+                </h1>
+                <VerificationBadge
+                  verification={candidate.verification}
+                  tone="dark"
                 />
               </div>
             </div>
           </div>
-
-          {socialEntries.length > 0 && (
-            <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-5 text-sm">
-              {socialEntries.map((entry) => (
-                <a
-                  key={entry.label}
-                  href={entry.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-[#0266FC] hover:underline"
-                >
-                  <Globe className="h-3.5 w-3.5" />
-                  {entry.label}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              ))}
-            </div>
-          )}
         </section>
+
+        {/* Endorsement Status & Share/Recommend Cards */}
+        <EndorsementAction
+          candidate={candidate}
+          initialEndorsementStatus={userEndorsementStatus}
+          isAuthenticated={Boolean(user)}
+          referralCode={user?.referralCode}
+          sharerName={user?.name}
+        />
+
+        {socialEntries.length > 0 && (
+          <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm shadow-xs">
+            {socialEntries.map((entry) => (
+              <a
+                key={entry.label}
+                href={entry.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium text-[#0266FC] hover:underline"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                {entry.label}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ))}
+          </div>
+        )}
 
         {/* Campaign Statement, Biography, Manifesto */}
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -411,7 +408,7 @@ export default async function CandidateProfilePage({
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {similarCandidates.map((similar) => (
                 <CandidateCard key={similar.id} candidate={similar} />
               ))}

@@ -76,6 +76,14 @@ export async function SiteFooter({
               </li>
               <li>
                 <Link
+                  href="/install"
+                  className="transition-opacity hover:opacity-80"
+                >
+                  Install App
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/candidate-enrolment"
                   className="transition-opacity hover:opacity-80"
                 >
